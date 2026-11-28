@@ -2,7 +2,7 @@
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
 <script type="text/javascript"
     src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
 
 <style>
     .ts-dropdown {
@@ -146,12 +146,6 @@
                     Dean Violation Report
                 </h2>
             @endif
-            @if(auth()->user()->role != 2)
-                <a href="{{ url()->previous(route('dashboard')) }}"
-                    class="w-full sm:w-auto text-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-200 shrink-0">
-                    Back
-                </a>
-            @endif
         </div>
     </x-slot>
 
@@ -162,7 +156,7 @@
 
                     <h3 class="text-base sm:text-lg font-bold mb-4">Report New Violation</h3>
 
-                    <form id="violationForm" action="{{ route('violations.store') }}" enctype="multipart/form-data"
+                    <form id="violationForm" method="POST" action="{{ route('violations.store') }}" enctype="multipart/form-data"
                         class="min-w-0">
                         @csrf
                         <div class="mb-4 min-w-0">

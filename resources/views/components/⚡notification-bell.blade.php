@@ -1,67 +1,97 @@
+
 <?php
 
 use Livewire\Component;
 
 new class extends Component {
 
-    public string $office = '';
-    public ?int $departmentId = null;
-
-    public function mount(): void
+    /**
+     * Returns the notifications visible to the authenticated user.
+     */
+    private function visibleNotifications()
     {
         $user = auth()->user();
 
-        $this->office = match ((int) $user->role) {
-            7 => 'dean',
-            6 => 'chairman',
-            3 => 'sao',
-            default => abort(403, 'Unauthorized access.'),
-        };
+        $query = $user->notifications();
 
-        $this->departmentId = $user->department_id
-            ? (int) $user->department_id
-            : null;
-    }
+        switch ((int) $user->role) {
 
-    public function getListeners(): array
-    {
-        $userId = auth()->id();
+            // Chairman: own department AND course/program.
+            case 6:
+                if (!$user->department_id || !$user->course_id) {
+                    abort(403, 'Your account has no assigned department or course.');
+                }
 
-        return [
-            // Triggered immediately by violation-management on the dashboard
-            'notification-received' => '$refresh',
-        ];
+                $query->where(
+                    'data->department_id',
+                    $user->department_id
+                )->where(
+                    'data->course_id',
+                    $user->course_id
+                );
+
+                break;
+
+            // Dean: own department, all courses.
+            case 7:
+                if (!$user->department_id) {
+                    abort(403, 'Your account has no assigned department.');
+                }
+
+                $query->where(
+                    'data->department_id',
+                    $user->department_id
+                );
+
+                break;
+
+            // SAO: all departments and courses.
+            case 3:
+                break;
+
+            default:
+                abort(403, 'Unauthorized access.');
+        }
+
+        return $query;
     }
 
     public function markAsRead(string $id): void
     {
-        auth()->user()
-            ->notifications()
+        $this->visibleNotifications()
             ->where('id', $id)
-            ->update(['read_at' => now()]);
+            ->whereNull('read_at')
+            ->update([
+                'read_at' => now(),
+            ]);
     }
 
     public function markAllAsRead(): void
     {
-        auth()->user()
-            ->unreadNotifications()
-            ->update(['read_at' => now()]);
+        $this->visibleNotifications()
+            ->whereNull('read_at')
+            ->update([
+                'read_at' => now(),
+            ]);
     }
 
     public function with(): array
     {
-        $user = auth()->user();
-
         return [
-            'notifications' => $user->notifications()->latest()->take(10)->get(),
-            'unreadCount'   => $user->unreadNotifications()->count(),
+            'notifications' => $this->visibleNotifications()
+                ->latest()
+                ->take(10)
+                ->get(),
+
+            'unreadCount' => $this->visibleNotifications()
+                ->whereNull('read_at')
+                ->count(),
         ];
     }
 };
 ?>
 
-<div x-data="{ bellOpen: false }" class="relative"
-     x-on:show-violation-toast.window="setTimeout(() => $wire.$refresh(), 1500)">
+<div x-data="{ bellOpen: false }" class="relative">
     <button type="button" @click="bellOpen = !bellOpen" class="relative p-2 rounded-xl hover:bg-gray-100 transition focus:outline-none">
         <svg class="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -137,9 +167,16 @@ new class extends Component {
 
 @script
 <script>
+    const userChannel = 'App.Models.User.' + @js(auth()->id());
+
     if (window.Echo) {
-        window.Echo.private('App.Models.User.' + @js(auth()->id()))
-            .notification(() => $wire.$refresh());
+        window.Echo.private(userChannel)
+            .notification((notification) => {
+                $wire.$refresh();
+            });
+
+    } else {
+        console.error('[Bell] Laravel Echo is not initialized.');
     }
 </script>
 @endscript

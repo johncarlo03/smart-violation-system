@@ -203,15 +203,15 @@
                                     @if($violation->recommended_penalty)
                                         @if ($violation->status === 'pending_chairman')
                                             <span class="block mt-1 text-[10px] text-gray-400">
-                                                Expected penalty — subject to Chairman's decision
+                                                Expected penalty — subject to <b>Chairman's</b> decision
                                             </span>
                                         @elseif ($violation->status === 'pending_dean')
                                             <span class="block mt-1 text-[10px] text-gray-400">
-                                                Expected penalty — subject to Dean's decision
+                                                Expected penalty — subject to <b>Dean's</b> decision
                                             </span>
                                         @elseif ($violation->status === 'pending_sao')
                                             <span class="block mt-1 text-[10px] text-gray-400">
-                                                Expected penalty — subject to SAO decision
+                                                Expected penalty — subject to <b>Student Affairs Office</b> decision
                                             </span>
                                         @endif
                                     @endif

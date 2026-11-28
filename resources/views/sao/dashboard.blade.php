@@ -1,4 +1,17 @@
 <x-app-layout>
+    @if (session()->has('access_denied'))
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Access Denied',
+                    text: @json(session('access_denied')),
+                    confirmButtonText: 'Okay',
+                    confirmButtonColor: '#4f46e5'
+                });
+            });
+        </script>
+    @endif
     {{-- <x-slot name="header">
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <h2 class="text-xl font-bold text-gray-800">Dashboard</h2>
@@ -172,4 +185,6 @@
             // Browser blocked autoplay before user interaction
         }
     }
+
+
 </script>

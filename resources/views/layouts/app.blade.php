@@ -14,7 +14,9 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <style>
-        [x-cloak] { display: none !important; }
+        [x-cloak] {
+            display: none !important;
+        }
     </style>
 
     <!-- Scripts -->
@@ -45,6 +47,20 @@
         </main>
     </div>
     @livewireScripts
+    @if (session()->has('access_denied'))
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Access Denied',
+                    text: @json(session('access_denied')),
+                    confirmButtonText: 'Okay',
+                    confirmButtonColor: '#4f46e5'
+                });
+            });
+        </script>
+    @endif
+
 </body>
 
 </html>

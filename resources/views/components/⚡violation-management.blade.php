@@ -13,6 +13,8 @@ new class extends Component {
 
     public ?int $departmentId = null;
 
+    public ?int $courseId = null;
+
     public function mount(): void
     {
         $user = auth()->user();
@@ -28,11 +30,21 @@ new class extends Component {
             ? (int) $user->department_id
             : null;
 
+        $this->courseId = $user->course_id
+            ? (int) $user->course_id
+            : null;
+
+        // Chairman and Dean must have an assigned department.
         if (
             in_array($this->office, ['chairman', 'dean'], true)
             && $this->departmentId === null
         ) {
             abort(403, 'Your account has no assigned department.');
+        }
+
+        // Chairman must also have an assigned course.
+        if ($this->office === 'chairman' && $this->courseId === null) {
+            abort(403, 'Your account has no assigned course.');
         }
     }
 
@@ -120,8 +132,16 @@ new class extends Component {
             ];
         }
 
+        if ($this->office === 'chairman') {
+            return [
+                "echo-private:office.chairman.department.{$this->departmentId}.course.{$this->courseId},.ViolationUpdated"
+                => 'refreshDashboard',
+            ];
+        }
+
         return [
-            "echo-private:office.{$this->office}.department.{$this->departmentId},.ViolationUpdated" => 'refreshDashboard',
+            "echo-private:office.dean.department.{$this->departmentId},.ViolationUpdated"
+            => 'refreshDashboard',
         ];
     }
 
@@ -270,7 +290,19 @@ new class extends Component {
                 )
             )
 
-            // Keep your existing office-specific status filtering.
+            // Chairman can only access violations involving students
+            // who belong to the Chairman's assigned course.
+            ->when(
+                $office === 'chairman',
+                fn($query) => $query->whereHas('student', function ($studentQuery) {
+                    $studentQuery->where(
+                        'course_id',
+                        $this->courseId
+                    );
+                })
+            )
+
+            // Office-specific status filtering.
             ->where(function ($query) use ($office, $pendingStatus) {
                 $query->where('violations.status', $pendingStatus)
                     ->orWhere(function ($query) use ($office) {
@@ -282,7 +314,7 @@ new class extends Component {
                     });
             })
 
-            // Keep your existing period filtering.
+            // Period filtering.
             ->when(
                 $this->periodStart,
                 fn($query, $start) => $query->where(
@@ -309,7 +341,7 @@ new class extends Component {
             @foreach(['day' => 'Today', 'week' => 'Week', 'month' => 'Month', 'year' => 'Year', 'all' => 'All'] as $key => $label)
                 <button type="button" wire:click="setPeriod('{{ $key }}')"
                     class="px-3.5 py-1.5 text-xs font-bold rounded-lg transition
-                                                                                                {{ $this->period === $key ? 'bg-indigo-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100' }}">
+                            {{ $this->period === $key ? 'bg-indigo-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100' }}">
                     {{ $label }}
                 </button>
             @endforeach
@@ -428,83 +460,80 @@ new class extends Component {
         {{-- Mobile Card List (Visible below md) --}}
         <div class="md:hidden divide-y divide-gray-100">
             @forelse($this->violations as $v)
-                    @php
-                        $isPending = str_starts_with($v->status, 'pending_');
-                        $statusLabel = match ($v->status) {
-                            'pending_chairman' => 'Pending Chairman',
-                            'pending_dean' => 'Pending Dean',
-                            'pending_sao' => 'Pending SAO',
-                            'resolved' => 'Resolved',
-                            'dismissed' => 'Dismissed',
-                            default => ucfirst(str_replace('_', ' ', $v->status)),
-                        };
-                    @endphp
+                @php
+                    $isPending = str_starts_with($v->status, 'pending_');
+                    $statusLabel = match ($v->status) {
+                        'pending_chairman' => 'Pending Chairman',
+                        'pending_dean' => 'Pending Dean',
+                        'pending_sao' => 'Pending SAO',
+                        'resolved' => 'Resolved',
+                        'dismissed' => 'Dismissed',
+                        default => ucfirst(str_replace('_', ' ', $v->status)),
+                    };
+                @endphp
 
-                    <div class="p-4 space-y-3 hover:bg-gray-50/70 transition-colors">
-                        {{-- Top Row: Avatar, Student Info & Status --}}
-                        <div class="flex items-start justify-between gap-2.5">
-                            <div class="flex items-center gap-3 min-w-0">
-                                @if($v->student?->profile_photo)
-                                    <img src="{{ asset('storage/' . $v->student->profile_photo) }}" alt="{{ $v->student->name }}"
-                                        class="w-10 h-10 rounded-full object-cover border border-gray-200 shrink-0">
-                                @else
-                                    <div
-                                        class="w-10 h-10 rounded-full bg-[#1f2937] text-amber-400 flex items-center justify-center font-bold text-sm shrink-0">
-                                        {{ strtoupper(substr($v->student->name ?? '?', 0, 1)) }}
-                                    </div>
-                                @endif
+                <div class="p-4 space-y-3 hover:bg-gray-50/70 transition-colors">
+                    {{-- Top Row: Avatar, Student Info & Status --}}
+                    <div class="flex items-start justify-between gap-2.5">
+                        <div class="flex items-center gap-3 min-w-0">
+                            @if($v->student?->profile_photo)
+                                <img src="{{ asset('storage/' . $v->student->profile_photo) }}" alt="{{ $v->student->name }}"
+                                    class="w-10 h-10 rounded-full object-cover border border-gray-200 shrink-0">
+                            @else
+                                <div
+                                    class="w-10 h-10 rounded-full bg-[#1f2937] text-amber-400 flex items-center justify-center font-bold text-sm shrink-0">
+                                    {{ strtoupper(substr($v->student->name ?? '?', 0, 1)) }}
+                                </div>
+                            @endif
 
-                                <div class="min-w-0">
-                                    <div class="font-bold text-sm text-gray-900 truncate">
-                                        {{ $v->student->name ?? 'Unknown Student' }}
-                                    </div>
-                                    <div class="text-xs text-gray-500 mt-0.5 truncate">
-                                        {{ $v->department->acronym ?? 'N/A' }} • {{ $v->student->id_number ?? 'No ID' }}
-                                    </div>
+                            <div class="min-w-0">
+                                <div class="font-bold text-sm text-gray-900 truncate">
+                                    {{ $v->student->name ?? 'Unknown Student' }}
+                                </div>
+                                <div class="text-xs text-gray-500 mt-0.5 truncate">
+                                    {{ $v->department->acronym ?? 'N/A' }} • {{ $v->student->id_number ?? 'No ID' }}
                                 </div>
                             </div>
-
-                            <span class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase
-                                                                                            {{ $isPending
-                ? 'bg-amber-100 text-amber-800'
-                : ($v->status === 'resolved'
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-red-100 text-red-800') }}">
-                                {{ $statusLabel }}
-                            </span>
                         </div>
 
-                        {{-- Middle Box: Offense & Reporter --}}
-                        <div class="bg-gray-50 rounded-xl p-3 border border-gray-100 space-y-1.5">
-                            <div class="flex flex-wrap items-center justify-between gap-1.5">
-                                <span
-                                    class="font-bold text-xs text-gray-800 break-words">{{ $v->offense->name ?? 'N/A' }}</span>
-                                @if($v->offense?->category)
-                                    <span
-                                        class="px-2 py-0.5 rounded-full bg-white border border-gray-200 text-gray-600 text-[10px] uppercase font-bold tracking-wider">
-                                        {{ $v->offense->category }}
-                                    </span>
-                                @endif
-                            </div>
-                            <p class="text-xs text-gray-500">
-                                Reported by <span class="font-semibold text-gray-700">{{ $v->cso->name ?? 'Unknown' }}</span>
-                            </p>
-                        </div>
-
-                        {{-- Bottom Row: Action Buttons --}}
-                        <div class="flex items-center gap-2 pt-0.5">
-                            @if($v->evidence_image)
-                                <button type="button" onclick="openEvidenceModal('{{ $v->evidence_image }}')"
-                                    class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold hover:bg-amber-100 transition">
-                                    View Photo
-                                </button>
-                            @endif
-                            <a href="{{ route('violations.manage', $v->uuid) }}"
-                                class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded-xl bg-[#1f2937] text-white text-xs font-bold hover:bg-gray-800 transition">
-                                Manage
-                            </a>
-                        </div>
+                        <span
+                            class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase
+                                        {{ $isPending ? 'bg-amber-100 text-amber-800' : ($v->status === 'resolved' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800') }}">
+                            {{ $statusLabel }}
+                        </span>
                     </div>
+
+                    {{-- Middle Box: Offense & Reporter --}}
+                    <div class="bg-gray-50 rounded-xl p-3 border border-gray-100 space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <span
+                                class="font-bold text-xs text-gray-800 break-words">{{ $v->offense->name ?? 'N/A' }}</span>
+                            @if($v->offense?->category)
+                                <span
+                                    class="px-2 py-0.5 rounded-full bg-white border border-gray-200 text-gray-600 text-[10px] uppercase font-bold tracking-wider">
+                                    {{ $v->offense->category }}
+                                </span>
+                            @endif
+                        </div>
+                        <p class="text-xs text-gray-500">
+                            Reported by <span class="font-semibold text-gray-700">{{ $v->cso->name ?? 'Unknown' }}</span>
+                        </p>
+                    </div>
+
+                    {{-- Bottom Row: Action Buttons --}}
+                    <div class="flex items-center gap-2 pt-0.5">
+                        @if($v->evidence_image)
+                            <button type="button" onclick="openEvidenceModal('{{ $v->evidence_image }}')"
+                                class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold hover:bg-amber-100 transition">
+                                View Photo
+                            </button>
+                        @endif
+                        <a href="{{ route('violations.manage', $v->uuid) }}"
+                            class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded-xl bg-[#1f2937] text-white text-xs font-bold hover:bg-gray-800 transition">
+                            Manage
+                        </a>
+                    </div>
+                </div>
             @empty
                 <div class="px-4 py-14 text-center">
                     <div class="flex flex-col items-center">
@@ -580,7 +609,7 @@ new class extends Component {
                                         <td class="px-6 py-5 text-sm text-gray-600 font-medium">{{ $v->cso->name ?? 'Unknown' }}</td>
                                         <td class="px-6 py-5 text-center">
                                             <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase
-                                    {{ $isPending
+                                                                                                    {{ $isPending
                         ? 'bg-amber-100 text-amber-800'
                         : ($v->status === 'resolved'
                             ? 'bg-emerald-100 text-emerald-800'

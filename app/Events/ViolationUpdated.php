@@ -29,10 +29,23 @@ class ViolationUpdated implements ShouldBroadcastNow
             ];
         }
 
+        if ($this->office === 'chairman') {
+            $this->violation->loadMissing('student');
+
+            return [
+                new PrivateChannel(
+                    'office.chairman.department.'
+                    . $this->violation->department_id
+                    . '.course.'
+                    . $this->violation->student?->course_id
+                ),
+            ];
+        }
+
         return [
             new PrivateChannel(
-                'office.' . $this->office .
-                '.department.' . $this->violation->department_id
+                'office.dean.department.'
+                . $this->violation->department_id
             ),
         ];
     }

@@ -40,22 +40,46 @@ class ViolationController extends Controller
         $pendingStatus = $this->getPendingStatus();
 
         $user = auth()->user();
+
         $departmentId = $user->department_id;
+        $courseId = $user->course_id;
 
-        $filterByDepartment = in_array($office, ['dean', 'chairman'], true);
+        $filterByDepartment = in_array(
+            $office,
+            ['dean', 'chairman'],
+            true
+        );
 
+        // Dean and Chairman must have an assigned department.
         if ($filterByDepartment && !$departmentId) {
             abort(403, 'Your account has no assigned department.');
         }
 
-        // Dean and Chairman must have an assigned department.
-        $filterByDepartment = in_array($office, ['dean', 'chairman'], true);
+        // Chairman must also have an assigned course.
+        if ($office === 'chairman' && !$courseId) {
+            abort(403, 'Your account has no assigned course.');
+        }
 
-        $totalViolations = Violation::query()
-            ->when(
-                $filterByDepartment,
-                fn($query) => $query->where('department_id', $departmentId)
-            )
+        // Reusable department and course filtering.
+        $applyAccessFilters = function ($query) use ($office, $departmentId, $courseId) {
+            $query->when(
+                in_array($office, ['dean', 'chairman'], true),
+                fn($q) => $q->where('violations.department_id', $departmentId)
+            );
+
+            // Only Chairman is restricted to their assigned course.
+            $query->when(
+                $office === 'chairman',
+                fn($q) => $q->whereHas('student', function ($studentQuery) use ($courseId) {
+                    $studentQuery->where('course_id', $courseId);
+                })
+            );
+
+            return $query;
+        };
+
+        // Total violations.
+        $totalViolations = $applyAccessFilters(Violation::query())
             ->where(function ($query) use ($pendingStatus, $office) {
                 $query->where('status', $pendingStatus)
                     ->orWhere(function ($query) use ($office) {
@@ -65,19 +89,13 @@ class ViolationController extends Controller
             })
             ->count();
 
-        $pendingReview = Violation::query()
-            ->when(
-                $filterByDepartment,
-                fn($query) => $query->where('department_id', $departmentId)
-            )
+        // Pending violations.
+        $pendingReview = $applyAccessFilters(Violation::query())
             ->where('status', $pendingStatus)
             ->count();
 
-        $majorIncidents = Violation::query()
-            ->when(
-                $filterByDepartment,
-                fn($query) => $query->where('department_id', $departmentId)
-            )
+        // Serious and Very Serious pending violations.
+        $majorIncidents = $applyAccessFilters(Violation::query())
             ->whereHas('offense', function ($query) {
                 $query->whereIn('category', ['Serious', 'Very Serious']);
             })
@@ -231,12 +249,39 @@ class ViolationController extends Controller
 
         abort(403, 'You are not authorized to forward this violation.');
     }
+
+    private function authorizeViolationManagement(Violation $violation)
+    {
+        $allowedRole = match ($violation->status) {
+            'pending_chairman' => 6,
+            'pending_dean' => 7,
+            'pending_sao' => 3,
+            default => null,
+        };
+
+        if (
+            $allowedRole === null ||
+            (int) auth()->user()->role !== $allowedRole
+        ) {
+            return redirect()
+                ->route('sao.dashboard')
+                ->with('access_denied', 'You are not authorized to manage this violation.');
+        }
+
+        return null;
+    }
+
     public function manage(Violation $violation)
     {
+        if ($redirect = $this->authorizeViolationManagement($violation)) {
+            return $redirect;
+        }
+
         $violation->load([
             'student',
             'offense.penalties',
             'department',
+            'student.course',
             'cso',
             'penalty',
             'appeals.student',
@@ -272,6 +317,9 @@ class ViolationController extends Controller
 
     public function resolve(Request $request, Violation $violation)
     {
+        if ($redirect = $this->authorizeViolationManagement($violation)) {
+            return $redirect;
+        }
         $office = $this->getUserOffice();
 
         // if ($violation->status !== 'pending_sao') {
@@ -346,6 +394,10 @@ class ViolationController extends Controller
 
     public function dismiss(Request $request, Violation $violation)
     {
+        if ($redirect = $this->authorizeViolationManagement($violation)) {
+            return $redirect;
+        }
+
         $office = $this->getUserOffice();
         $expectedStatus = $this->getPendingStatus();
 
@@ -403,6 +455,8 @@ class ViolationController extends Controller
         Violation $violation,
         string $action
     ): void {
+        $violation->loadMissing('student');
+
         $role = match ($office) {
             'dean' => 7,
             'chairman' => 6,
@@ -413,19 +467,37 @@ class ViolationController extends Controller
         if ($role === null) {
             return;
         }
+
         $users = User::where('role', $role);
 
-        // Chairman and Dean only receive notifications
-        // for violations belonging to their department.
-        if (in_array($office, ['chairman', 'dean'])) {
-            $users->where('department_id', $violation->department_id);
+        // Dean: only users assigned to the violation's department.
+        // Chairman: also restricted to the student's course/program.
+        if (in_array($office, ['chairman', 'dean'], true)) {
+            $users->where(
+                'department_id',
+                $violation->department_id
+            );
         }
 
+        if ($office === 'chairman') {
+            $courseId = $violation->student?->course_id;
 
+            // Do not send a Chairman notification if the student
+            // has no assigned course/program.
+            if (!$courseId) {
+                return;
+            }
 
+            $users->where('course_id', $courseId);
+        }
+
+        // SAO receives notifications across all departments.
         $users->get()->each(function ($user) use ($violation, $action) {
             $user->notify(
-                new ViolationAssigned($violation, $action)
+                new ViolationAssigned(
+                    $violation,
+                    $action
+                )
             );
         });
     }

@@ -29,7 +29,7 @@ new class extends Component
     public function violations()
     {
         $user = auth()->user();
-        
+
         $office = match ((int) $user->role) {
             7 => 'dean',
             6 => 'chairman',
@@ -50,7 +50,8 @@ new class extends Component
             'offense',
             'cso',
         ])->withExists([
-            'appeals as has_pending_appeal' => fn ($q) => $q->where('status', 'pending'),
+            'appeals as has_pending_appeal' => fn ($q) =>
+                $q->where('status', 'pending'),
         ]);
 
         // Reject users without reviewer roles.
@@ -59,13 +60,29 @@ new class extends Component
         }
 
         // Restrict Chairman and Dean to their assigned department.
-if (in_array($office, ['chairman', 'dean'], true)) {
-    if (!$user->department_id) {
-        abort(403, 'Your account has no assigned department.');
-    }
+        if (in_array($office, ['chairman', 'dean'], true)) {
 
-    $query->where('department_id', $user->department_id);
-}
+            if (!$user->department_id) {
+                abort(403, 'Your account has no assigned department.');
+            }
+
+            $query->where(
+                'violations.department_id',
+                $user->department_id
+            );
+        }
+
+        // Restrict Chairman to their assigned course.
+        if ($office === 'chairman') {
+
+            if (!$user->course_id) {
+                abort(403, 'Your account has no assigned course.');
+            }
+
+            $query->whereHas('student', function ($studentQuery) use ($user) {
+                $studentQuery->where('course_id', $user->course_id);
+            });
+        }
 
         // Current office's pending violations and
         // violations finalized by this office.

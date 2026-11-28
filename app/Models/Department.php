@@ -26,10 +26,35 @@ class Department extends Model
     public static function getCoursesFor($departmentId)
     {
         return match ((int) $departmentId) {
-            1 => ['BSEE', 'BSME', 'BSCE', 'BSIE', 'BSCpE'],
-            2 => ['BEEd', 'BTLEd', 'BSEd-MATH', 'BSEd-SCI', 'BSEd-ENG', 'BSEd-SOCSCI'],
-            3 => ['BSTM', 'BSHM', 'BSHM'],
-            4 => ['BSIT', 'BSMX', 'BIT-COMP', 'BIT-DRAFT', 'BIT-ELEC', 'BIT-ELEX'],
+            1 => [
+                'Bachelor of Science in Electrical Engineering',
+                'Bachelor of Science in Mechanical Engineering',
+                'Bachelor of Science in Civil Engineering',
+                'Bachelor of Science in Industrial Engineering',
+                'Bachelor of Science in Computer Engineering',
+            ],
+            2 => [
+                'Bachelor of Elementary Education',
+                'Bachelor of Technology and Livelihood Education - Home Economics',
+                'Bachelor of Secondary Education - Mathematics',
+                'Bachelor of Secondary Education - Science',
+                'Bachelor of Secondary Education - English',
+                'Bachelor of Secondary Education - Social Studies',
+                'Diploma in Professional Education',
+            ],
+            3 => [
+                'Bachelor of Science in Tourism Management',
+                'Bachelor of Science in Hospitality Management',
+                'Bachelor of Science in Business Administration - Marketing Management',
+            ],
+            4 => [
+                'Bachelor of Science in Information Technology',
+                'Bachelor of Science in Mechatronics',
+                'Bachelor of Industrial Technology - Computer Technology',
+                'Bachelor of Industrial Technology - Drafting Technology',
+                'Bachelor of Industrial Technology - Electrical Technology',
+                'Bachelor of Industrial Technology - Electronics Technology',
+            ],
             default => [],
         };
     }

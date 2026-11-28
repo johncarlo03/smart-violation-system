@@ -412,20 +412,40 @@
 
         function toggleRoleFields(roleValue) {
             const extra = document.getElementById('student-extra-fields');
+
             const isStudent = roleValue == '1';
-            const needsDepartment = isStudent || ['1', '5', '6', '7'].includes(String(roleValue));
+
+            // Roles that require a department
+            const needsDepartment = ['1', '5', '6', '7'].includes(String(roleValue));
+
+            // Roles that can select a course
+            const needsCourse = ['1', '6'].includes(String(roleValue));
 
             studentFields.classList.toggle('hidden', !needsDepartment);
-            extra.classList.toggle('hidden', !isStudent);
+
+            // Show course for Student, Teaching Staff, and Chairman
+            extra.classList.toggle('hidden', !needsCourse);
 
             department.disabled = !needsDepartment;
-            if (!needsDepartment) department.value = '';
 
+            if (!needsDepartment) {
+                department.value = '';
+            }
+
+            // Year level is exclusively for students
             yearLevel.disabled = !isStudent;
+
             if (!isStudent) {
                 yearLevel.value = '';
+            }
+
+            // Reset course when the selected role does not require it
+            if (!needsCourse) {
                 course.value = '';
                 course.disabled = true;
+                course.innerHTML = '<option value="">Select Department First</option>';
+            } else if (department.value) {
+                loadCourses(department.value);
             }
         }
 
@@ -494,6 +514,11 @@
             if (['1', '5', '6', '7'].includes(String(data.role))) {
                 department.value = data.department_id;
             }
+
+            if (['1', '6'].includes(String(data.role))) {
+                loadCourses(data.department_id, data.course_id);
+            }
+
 
             if (data.role == '1') {
                 loadCourses(data.department_id, data.course_id);

@@ -106,6 +106,16 @@
                             {{ $violation->department->name ?? 'N/A' }}
                         </p>
                     </div>
+
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold uppercase text-gray-400">
+                            Program
+                        </p>
+
+                        <p class="font-semibold text-gray-800 mt-1 break-words">
+                            {{ $violation->student?->course?->name ?? 'N/A' }}
+                        </p>
+                    </div>
                 </div>
             </div>
 

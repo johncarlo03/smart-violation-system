@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\OffensePenalty;
 use App\Models\Appeal;
+use App\Models\Course;
 use OwenIt\Auditing\Contracts\Auditable;
 use Illuminate\Support\Str;
 
@@ -46,6 +47,18 @@ class Violation extends Model implements Auditable
     public function student()
     {
         return $this->belongsTo(User::class, 'student_id');
+    }
+
+    public function course()
+    {
+        return $this->hasOneThrough(
+            Course::class,
+            User::class,
+            'id',         // users.id
+            'id',         // courses.id
+            'student_id', // violations.student_id
+            'course_id'   // users.course_id
+        );
     }
 
     // 2. The Officer who reported it

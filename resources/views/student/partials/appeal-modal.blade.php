@@ -37,7 +37,7 @@
             <div class="flex items-center justify-between gap-3">
                 <div>
                     <h3 class="text-base sm:text-lg font-bold">Appeal Violation</h3>
-                    <p class="text-orange-200 text-xs sm:text-sm mt-0.5">Submit your request for SAO review.</p>
+                    <p class="text-orange-200 text-xs sm:text-sm mt-0.5">Submit your request for review.</p>
                 </div>
                 
                 <!-- Modernized Close Button -->

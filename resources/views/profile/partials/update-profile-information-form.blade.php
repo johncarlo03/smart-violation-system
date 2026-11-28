@@ -54,10 +54,12 @@
 
         {{-- Name Input --}}
         <div>
-            <x-input-label for="name" :value="__('Full Name')" class="text-xs sm:text-sm font-semibold text-gray-700" />
+            <x-input-label for="name" :value="__('Full Name')" 
+                class="text-xs sm:text-sm font-semibold text-gray-700" />
             <x-text-input id="name" name="name" type="text"
-                class="mt-1.5 block w-full rounded-xl border-gray-300 text-xs sm:text-sm focus:border-[#1f2937] focus:ring-[#1f2937] transition shadow-sm"
-                :value="old('name', $user->name)" required autofocus autocomplete="name" />
+                class="mt-1.5 block w-full rounded-xl border-gray-300 text-xs sm:text-sm focus:border-[#1f2937] focus:ring-[#1f2937] transition shadow-sm cursor-not-allowed bg-gray-100"
+                :value="old('name', $user->name)" disabled autocomplete="name" />
+                
             <x-input-error class="mt-2 text-red-700" :messages="$errors->get('name')" />
         </div>
 

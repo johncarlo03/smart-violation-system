@@ -22,13 +22,13 @@
             <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m0 0v2m0-2h2m-2 0H10m11 3.5V6a2 2 0 00-2-2H5a2 2 0 00-2 2v14.5A1.5 1.5 0 004.5 22h15a1.5 1.5 0 001.5-1.5z"/>
             </svg>
-            {{ __('Account deletion is currently disabled.') }}
+            {{ __('Account deletion is disabled.') }}
         </span>
     </div>
 
     {{-- Confirmation Modal --}}
     <x-modal name="confirm-user-deletion" :show="$errors->userDeletion->isNotEmpty()" focusable>
-        <form method="post" action="{{ route('profile.destroy') }}" class="p-5 sm:p-6 space-y-4">
+        <form method="post" action=" " class="p-5 sm:p-6 space-y-4">
             @csrf
             @method('delete')
 

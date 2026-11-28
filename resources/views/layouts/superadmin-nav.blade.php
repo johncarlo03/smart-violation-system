@@ -28,7 +28,7 @@
 
             <div class="min-w-0">
                 <p class="text-sm font-black text-gray-900 truncate">{{ $saUser->name }}</p>
-                <p class="text-[10px] font-black uppercase tracking-wider text-amber-600">Super Admin</p>
+                <p class="text-[10px] font-black uppercase tracking-wider text-amber-600">Admin</p>
             </div>
         </a>
 
@@ -179,7 +179,7 @@
                     {{ $saUser->name }}
                 </h1>
                 <p class="text-[10px] font-black uppercase tracking-wider text-amber-600 mt-0.5 flex items-center gap-1">
-                    Super Admin
+                    Admin
                 </p>
             </div>
             <div class="text-gray-300 group-hover:text-gray-600 group-hover:translate-x-0.5 transition duration-200 hidden sm:block pl-2 shrink-0">

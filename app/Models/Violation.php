@@ -8,6 +8,8 @@ use App\Models\Appeal;
 use App\Models\Course;
 use OwenIt\Auditing\Contracts\Auditable;
 use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Support\Facades\Storage;
 
 
 class Violation extends Model implements Auditable
@@ -83,5 +85,12 @@ class Violation extends Model implements Auditable
         static::creating(function ($violation) {
             $violation->uuid ??= (string) Str::uuid();
         });
+    }
+
+    public function getEvidenceImageUrlAttribute(): ?string
+    {
+        return $this->evidence_image
+            ? \Illuminate\Support\Facades\Storage::disk('supabase')->url($this->evidence_image)
+            : null;
     }
 }

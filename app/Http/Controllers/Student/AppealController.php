@@ -60,7 +60,7 @@ class AppealController extends Controller
         if ($request->hasFile('evidence_image')) {
             $evidencePath = $request
                 ->file('evidence_image')
-                ->store('appeals', 'public');
+                ->store('appeals', 'supabase');
         }
 
         Appeal::create([

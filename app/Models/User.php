@@ -16,7 +16,7 @@ class User extends Authenticatable implements Auditable, MustVerifyEmail
     use \OwenIt\Auditing\Auditable;
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
-    
+
     protected $auditExclude = ['password', 'remember_token'];
     /**
      * The attributes that are mass assignable.
@@ -46,7 +46,7 @@ class User extends Authenticatable implements Auditable, MustVerifyEmail
     public function getProfilePhotoUrlAttribute(): string
     {
         return $this->profile_photo
-            ? asset('storage/' . $this->profile_photo)
+            ? \Illuminate\Support\Facades\Storage::disk('supabase')->url($this->profile_photo)
             : asset('images/default-avatar.png');
     }
     public function course()
@@ -95,5 +95,6 @@ class User extends Authenticatable implements Auditable, MustVerifyEmail
             default => route('dashboard'),
         };
     }
+
 
 }

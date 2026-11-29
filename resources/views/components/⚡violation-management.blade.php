@@ -1,11 +1,13 @@
 <?php
-use Livewire\Attributes\On;
+
 use App\Models\Violation;
 use App\Models\Department;
 use Livewire\Component;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 new class extends Component {
 
@@ -15,6 +17,7 @@ new class extends Component {
     #[Locked]
     public ?int $departmentId = null;
 
+    #[Locked]
     public ?int $courseId = null;
 
     public function mount(): void
@@ -36,7 +39,6 @@ new class extends Component {
             ? (int) $user->course_id
             : null;
 
-        // Chairman and Dean must have an assigned department.
         if (
             in_array($this->office, ['chairman', 'dean'], true)
             && $this->departmentId === null
@@ -44,7 +46,6 @@ new class extends Component {
             abort(403, 'Your account has no assigned department.');
         }
 
-        // Chairman must also have an assigned course.
         if ($this->office === 'chairman' && $this->courseId === null) {
             abort(403, 'Your account has no assigned course.');
         }
@@ -72,35 +73,21 @@ new class extends Component {
     #[Computed]
     public function summaryStats()
     {
-        $user = auth()->user();
-
-        $office = match ((int) $user->role) {
-            7 => 'dean',
-            6 => 'chairman',
-            3 => 'sao',
-            default => null,
-        };
-
-        $pendingStatus = match ($office) {
-            'chairman' => 'pending_chairman',
-            'dean' => 'pending_dean',
-            'sao' => 'pending_sao',
-            default => null,
-        };
+        $pendingStatus = $this->getPendingStatus();
 
         return $this->inPeriod()
             ->leftJoin('offenses', 'violations.offense_id', '=', 'offenses.id')
             ->selectRaw('
-            COUNT(violations.id) AS total,
-            COUNT(violations.id) FILTER (
-                WHERE violations.status = ?
-            ) AS pending,
-            COUNT(violations.id) FILTER (
-                WHERE offenses.category IN (?, ?)
-                AND violations.status IN (?)
-            ) AS major
-        ', [
-                $this->getPendingStatus(),
+                COUNT(violations.id) AS total,
+                COUNT(violations.id) FILTER (
+                    WHERE violations.status = ?
+                ) AS pending,
+                COUNT(violations.id) FILTER (
+                    WHERE offenses.category IN (?, ?)
+                    AND violations.status = ?
+                ) AS major
+            ', [
+                $pendingStatus,
                 'Serious',
                 'Very Serious',
                 $pendingStatus,
@@ -152,7 +139,6 @@ new class extends Component {
         $event = is_array($event) ? $event : [];
         $user = auth()->user();
 
-        // Chairmen only react to events from their own course.
         if (
             (int) $user->role === 6
             && isset($event['course_id'])
@@ -171,7 +157,6 @@ new class extends Component {
             $this->violations
         );
 
-        // The bell refreshes itself from its own notification broadcast.
         $this->dispatch(
             'show-violation-toast',
             message: $event['message'] ?? 'A violation has been updated.',
@@ -181,17 +166,16 @@ new class extends Component {
         );
     }
 
-
     #[Computed]
     public function topOffenses()
     {
         return $this->inPeriod()
             ->join('offenses', 'violations.offense_id', '=', 'offenses.id')
             ->selectRaw('
-            violations.offense_id,
-            offenses.name as offense_name,
-            COUNT(violations.id) as total
-        ')
+                violations.offense_id,
+                offenses.name as offense_name,
+                COUNT(violations.id) as total
+            ')
             ->where('violations.status', '!=', 'void')
             ->groupBy('violations.offense_id', 'offenses.name')
             ->orderByDesc('total')
@@ -207,7 +191,6 @@ new class extends Component {
 
         return Department::withCount([
             'violations as total' => function ($query) use ($office, $pendingStatus) {
-
                 $query->where(function ($q) use ($office, $pendingStatus) {
                     $q->where('status', $pendingStatus)
                         ->orWhere(function ($q) use ($office) {
@@ -217,23 +200,18 @@ new class extends Component {
                 })
                     ->when(
                         $this->periodStart,
-                        fn($q, $start) => $q->where(
-                            'violations.created_at',
-                            '>=',
-                            $start
-                        )
+                        fn($q, $start) => $q->where('violations.created_at', '>=', $start)
                     );
             },
         ])->get()->map(function ($d) {
-
             $colors = [
                 1 => 'from-red-600 to-red-800',
-                2 => 'from-gray-600 to-gray-800',
+                2 => 'from-slate-600 to-slate-800',
                 3 => 'from-amber-400 to-amber-600',
-                4 => 'from-red-400 to-amber-500',
+                4 => 'from-orange-500 to-red-600',
             ];
 
-            $d->barColor = $colors[$d->id] ?? 'from-gray-500 to-gray-700';
+            $d->barColor = $colors[$d->id] ?? 'from-slate-600 to-slate-800';
             $d->acronym = $d->acronym ?? 'N/A';
 
             return $d;
@@ -295,68 +273,51 @@ new class extends Component {
         $pendingStatus = $this->getPendingStatus();
 
         return Violation::query()
-
-            // Chairman and Dean can only access their department.
             ->when(
                 in_array($office, ['chairman', 'dean'], true),
-                fn($query) => $query->where(
-                    'violations.department_id',
-                    $this->departmentId
-                )
+                fn($query) => $query->where('violations.department_id', $this->departmentId)
             )
-
-            // Chairman can only access violations involving students
-            // who belong to the Chairman's assigned course.
             ->when(
                 $office === 'chairman',
                 fn($query) => $query->whereHas('student', function ($studentQuery) {
-                    $studentQuery->where(
-                        'course_id',
-                        $this->courseId
-                    );
+                    $studentQuery->where('course_id', $this->courseId);
                 })
             )
-
-            // Office-specific status filtering.
             ->where(function ($query) use ($office, $pendingStatus) {
                 $query->where('violations.status', $pendingStatus)
                     ->orWhere(function ($query) use ($office) {
-                        $query->whereIn(
-                            'violations.status',
-                            ['dismissed', 'resolved']
-                        )
+                        $query->whereIn('violations.status', ['dismissed', 'resolved'])
                             ->where('violations.resolved_by', $office);
                     });
             })
-
-            // Period filtering.
             ->when(
                 $this->periodStart,
-                fn($query, $start) => $query->where(
-                    'violations.created_at',
-                    '>=',
-                    $start
-                )
+                fn($query, $start) => $query->where('violations.created_at', '>=', $start)
             );
     }
-
 };
 ?>
 
-<div class="space-y-6">
+<div class="space-y-6 sm:space-y-8">
 
-    {{-- Period Filter Header --}}
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <p class="text-xs sm:text-sm text-gray-500">
-            Showing <span class="font-bold text-gray-900">{{ $this->periodLabel }}</span>
-        </p>
+    {{-- Header & Period Filter --}}
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="min-w-0">
+            <h2 class="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">
+                Violation Overview
+            </h2>
+            <p class="text-xs sm:text-sm text-gray-500 mt-1">
+                Showing <span class="font-bold text-gray-900">{{ $this->periodLabel }}</span> &bull; Monitor assigned
+                cases and review queue.
+            </p>
+        </div>
 
-        <div class="flex sm:inline-flex overflow-x-auto bg-gray-50 border border-gray-200 rounded-xl p-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        <div class="flex sm:inline-flex overflow-x-auto bg-white border border-gray-200/80 rounded-xl p-1 shadow-xs shrink-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
             role="group" aria-label="Time period">
             @foreach(['day' => 'Today', 'week' => 'Week', 'month' => 'Month', 'year' => 'Year', 'all' => 'All'] as $key => $label)
                 <button type="button" wire:click="setPeriod('{{ $key }}')"
-                    class="px-3.5 py-1.5 text-xs font-bold rounded-lg transition
-                                    {{ $this->period === $key ? 'bg-indigo-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100' }}">
+                    class="px-3.5 py-1.5 text-xs font-black uppercase tracking-wider rounded-lg transition cursor-pointer
+                                {{ $this->period === $key ? 'bg-[#1f2937] text-white shadow-xs' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-100' }}">
                     {{ $label }}
                 </button>
             @endforeach
@@ -365,13 +326,16 @@ new class extends Component {
 
     {{-- Summary Metric Cards --}}
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
-        <div class="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-xs">
+        <div
+            class="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-xs hover:shadow-md transition duration-200">
             <div class="flex items-center justify-between gap-3">
                 <div class="min-w-0">
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Total Records</div>
-                    <div class="text-3xl sm:text-4xl font-black text-gray-900 mt-1.5">{{ $this->totalViolations }}</div>
+                    <div class="text-[11px] font-black uppercase tracking-[0.12em] text-gray-400">Total Records</div>
+                    <div class="text-3xl font-black text-gray-900 mt-1.5">{{ number_format($this->totalViolations) }}
+                    </div>
                 </div>
-                <div class="w-12 h-12 rounded-2xl bg-gray-100 flex items-center justify-center shrink-0">
+                <div
+                    class="w-12 h-12 rounded-2xl bg-gray-100 border border-gray-200/80 flex items-center justify-center shrink-0">
                     <svg class="w-6 h-6 text-[#1f2937]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -380,11 +344,13 @@ new class extends Component {
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-xs">
+        <div
+            class="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-xs hover:shadow-md transition duration-200">
             <div class="flex items-center justify-between gap-3">
                 <div class="min-w-0">
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Pending Review</div>
-                    <div class="text-3xl sm:text-4xl font-black text-amber-600 mt-1.5">{{ $this->pendingReview }}</div>
+                    <div class="text-[11px] font-black uppercase tracking-[0.12em] text-gray-400">Pending Review</div>
+                    <div class="text-3xl font-black text-amber-600 mt-1.5">{{ number_format($this->pendingReview) }}
+                    </div>
                 </div>
                 <div
                     class="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center shrink-0">
@@ -396,11 +362,13 @@ new class extends Component {
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-xs">
+        <div
+            class="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-xs hover:shadow-md transition duration-200">
             <div class="flex items-center justify-between gap-3">
                 <div class="min-w-0">
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Major Incidents</div>
-                    <div class="text-3xl sm:text-4xl font-black text-red-700 mt-1.5">{{ $this->majorIncidents }}</div>
+                    <div class="text-[11px] font-black uppercase tracking-[0.12em] text-gray-400">Major Incidents</div>
+                    <div class="text-3xl font-black text-red-700 mt-1.5">{{ number_format($this->majorIncidents) }}
+                    </div>
                 </div>
                 <div
                     class="w-12 h-12 rounded-2xl bg-red-50 border border-red-100 flex items-center justify-center shrink-0">
@@ -415,44 +383,63 @@ new class extends Component {
 
     {{-- Analytics Row --}}
     <div class="grid grid-cols-1 {{ $office === 'sao' ? 'md:grid-cols-2' : '' }} gap-4 sm:gap-6">
-        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-gray-200/80 shadow-xs">
-            <h3 class="font-bold text-gray-900 mb-5 text-base sm:text-lg">Top 5 Common Violations</h3>
-            <div class="space-y-4">
-                @php $maxTotal = $this->topOffenses->first()->total ?? 0; @endphp
-                @forelse($this->topOffenses as $item)
-                    <div>
-                        <div class="flex justify-between items-baseline gap-2 text-xs sm:text-sm mb-1.5">
-                            <span
-                                class="font-semibold text-gray-700 break-words">{{ $item->offense_name ?? 'Unknown' }}</span>
-                            <span class="font-black text-indigo-600 shrink-0">{{ $item->total }}</span>
-                        </div>
-                        <div class="w-full bg-gray-100 rounded-full h-2">
-                            <div class="bg-gradient-to-r from-indigo-500 to-indigo-700 h-2 rounded-full transition-all duration-500"
-                                style="width: {{ $maxTotal > 0 ? ($item->total / $maxTotal) * 100 : 0 }}%">
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-gray-200/80 shadow-xs flex flex-col justify-between">
+            <div>
+                <h3 class="font-black text-gray-900 text-base sm:text-lg">Top 5 Common Violations</h3>
+                <p class="text-xs text-gray-400 mt-0.5 mb-5 sm:mb-6">Most frequently logged infractions in this period
+                </p>
+
+                <div class="space-y-4">
+                    @php $maxTotal = $this->topOffenses->first()->total ?? 0; @endphp
+                    @forelse($this->topOffenses as $index => $item)
+                        <div>
+                            <div class="flex justify-between items-baseline gap-2 text-xs sm:text-sm mb-1.5">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span
+                                        class="w-5 h-5 rounded-md bg-gray-100 text-gray-600 text-[10px] font-black flex items-center justify-center shrink-0">
+                                        {{ $index + 1 }}
+                                    </span>
+                                    <span
+                                        class="font-bold text-gray-800 truncate">{{ $item->offense_name ?? 'Unknown' }}</span>
+                                </div>
+                                <span class="font-black text-indigo-600 text-xs shrink-0">
+                                    {{ $item->total }} {{ Str::plural('report', $item->total) }}
+                                </span>
+                            </div>
+                            <div class="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
+                                <div class="bg-gradient-to-r from-indigo-500 to-indigo-700 h-2.5 rounded-full transition-all duration-700"
+                                    style="width: {{ $maxTotal > 0 ? ($item->total / $maxTotal) * 100 : 0 }}%">
+                                </div>
                             </div>
                         </div>
-                    </div>
-                @empty
-                    <p class="text-xs text-center text-gray-400 italic py-6">No violations recorded yet.</p>
-                @endforelse
+                    @empty
+                        <p class="text-xs text-center text-gray-400 italic py-8">No violations recorded yet.</p>
+                    @endforelse
+                </div>
             </div>
         </div>
 
         @if ($office === 'sao')
-            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-gray-200/80 shadow-xs">
-                <h3 class="font-bold text-gray-900 mb-5 text-base sm:text-lg text-center">Reports by Department</h3>
-                <div class="flex items-end justify-around gap-2 h-48 sm:h-52 pt-4">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-gray-200/80 shadow-xs flex flex-col justify-between">
+                <div>
+                    <h3 class="font-black text-gray-900 text-base sm:text-lg">Reports by Department</h3>
+                    <p class="text-xs text-gray-400 mt-0.5 mb-5 sm:mb-6">Violation distribution across colleges</p>
+                </div>
+
+                <div class="flex items-end justify-around gap-3 h-52 sm:h-56 pt-6 border-b border-gray-100 pb-2">
                     @php $maxDeptTotal = $this->deptStats->max('total') ?? 0; @endphp
                     @foreach($this->deptStats as $dept)
-                        <div class="flex flex-col items-center flex-1 min-w-0">
-                            <div class="bg-gradient-to-t {{ $dept->barColor }} w-10 sm:w-14 rounded-t-xl transition-all duration-300"
-                                style="height: {{ $maxDeptTotal > 0 ? max(($dept->total / $maxDeptTotal) * 130, $dept->total > 0 ? 8 : 0) : 0 }}px">
+                        <div class="flex flex-col items-center flex-1 min-w-0 group">
+                            <span class="text-xs font-black text-gray-700 mb-1.5">{{ $dept->total }}</span>
+                            <div class="w-full flex justify-center">
+                                <div class="bg-gradient-to-t {{ $dept->barColor }} w-11 sm:w-14 rounded-t-xl shadow-xs transition-all duration-300 group-hover:opacity-90 group-hover:-translate-y-0.5"
+                                    style="height: {{ $maxDeptTotal > 0 ? max(($dept->total / $maxDeptTotal) * 135, $dept->total > 0 ? 8 : 6) : 6 }}px">
+                                </div>
                             </div>
                             <span
-                                class="text-[11px] mt-2.5 font-bold text-gray-700 text-center uppercase tracking-wide truncate w-full">
+                                class="text-[11px] mt-2.5 font-black text-gray-800 text-center uppercase tracking-wide truncate w-full">
                                 {{ $dept->acronym }}
                             </span>
-                            <span class="text-xs text-gray-500 font-semibold">{{ $dept->total }}</span>
                         </div>
                     @endforeach
                 </div>
@@ -462,12 +449,23 @@ new class extends Component {
 
     {{-- Recent Violation Queue --}}
     <div class="bg-white rounded-2xl border border-gray-200/80 shadow-xs overflow-hidden">
-        <div class="px-4 sm:px-6 py-4 sm:py-5 border-b border-gray-100 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-                <h3 class="text-base sm:text-lg font-bold text-gray-900">Recent Violation Queue</h3>
-                <p class="text-xs sm:text-sm text-gray-500 mt-0.5">Review recently submitted student incidents.</p>
+        <div
+            class="px-5 sm:px-6 py-4 sm:py-5 border-b border-gray-100 bg-gray-50/70 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div
+                    class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-600 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="text-base sm:text-lg font-black text-gray-900 truncate">Recent Violation Queue</h3>
+                    <p class="text-xs text-gray-500">Review recently submitted student incidents.</p>
+                </div>
             </div>
-            <span class="shrink-0 text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-700">
+            <span
+                class="shrink-0 text-xs font-bold px-3 py-1 rounded-full bg-white border border-gray-200 text-gray-600">
                 Latest {{ $this->violations->count() }}
             </span>
         </div>
@@ -477,13 +475,14 @@ new class extends Component {
             @forelse($this->violations as $v)
                 @php
                     $isPending = str_starts_with($v->status, 'pending_');
-                    $statusLabel = match ($v->status) {
-                        'pending_chairman' => 'Pending Chairman',
-                        'pending_dean' => 'Pending Dean',
-                        'pending_sao' => 'Pending SAO',
-                        'resolved' => 'Resolved',
-                        'dismissed' => 'Dismissed',
-                        default => ucfirst(str_replace('_', ' ', $v->status)),
+                    $statusLabel = Str::of($v->status)
+                        ->replace('_', ' ')
+                        ->title()
+                        ->replace('Sao', 'SAO');
+                    $statusClasses = match (true) {
+                        $isPending => 'bg-amber-50 text-amber-800 border-amber-200',
+                        $v->status === 'resolved' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                        default => 'bg-red-50 text-red-700 border-red-200',
                     };
                 @endphp
 
@@ -492,11 +491,11 @@ new class extends Component {
                     <div class="flex items-start justify-between gap-2.5">
                         <div class="flex items-center gap-3 min-w-0">
                             @if($v->student?->profile_photo)
-                                <img src="{{ asset('storage/' . $v->student->profile_photo) }}" alt="{{ $v->student->name }}"
-                                    class="w-10 h-10 rounded-full object-cover border border-gray-200 shrink-0">
+                                <img src="{{ $v->student->profile_photo_url }}" alt="{{ $v->student?->name ?? 'Student' }}"
+                                    class="w-11 h-11 rounded-full object-cover border border-amber-500 shadow-xs shrink-0">
                             @else
                                 <div
-                                    class="w-10 h-10 rounded-full bg-[#1f2937] text-amber-400 flex items-center justify-center font-bold text-sm shrink-0">
+                                    class="w-11 h-11 rounded-full bg-[#1f2937] text-amber-400 border border-amber-500 flex items-center justify-center font-black text-xs shadow-xs shrink-0">
                                     {{ strtoupper(substr($v->student->name ?? '?', 0, 1)) }}
                                 </div>
                             @endif
@@ -505,15 +504,14 @@ new class extends Component {
                                 <div class="font-bold text-sm text-gray-900 truncate">
                                     {{ $v->student->name ?? 'Unknown Student' }}
                                 </div>
-                                <div class="text-xs text-gray-500 mt-0.5 truncate">
-                                    {{ $v->department->acronym ?? 'N/A' }} • {{ $v->student->id_number ?? 'No ID' }}
+                                <div class="text-xs text-gray-500 mt-0.5 truncate uppercase font-semibold">
+                                    {{ $v->department->acronym ?? 'N/A' }} &bull; {{ $v->student->id_number ?? 'No ID' }}
                                 </div>
                             </div>
                         </div>
 
                         <span
-                            class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase
-                                                {{ $isPending ? 'bg-amber-100 text-amber-800' : ($v->status === 'resolved' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800') }}">
+                            class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black tracking-wider uppercase border {{ $statusClasses }}">
                             {{ $statusLabel }}
                         </span>
                     </div>
@@ -525,7 +523,7 @@ new class extends Component {
                                 class="font-bold text-xs text-gray-800 break-words">{{ $v->offense->name ?? 'N/A' }}</span>
                             @if($v->offense?->category)
                                 <span
-                                    class="px-2 py-0.5 rounded-full bg-white border border-gray-200 text-gray-600 text-[10px] uppercase font-bold tracking-wider">
+                                    class="px-2 py-0.5 rounded-full bg-white border border-gray-200 text-gray-600 text-[10px] uppercase font-black tracking-wider">
                                     {{ $v->offense->category }}
                                 </span>
                             @endif
@@ -539,28 +537,20 @@ new class extends Component {
                     <div class="flex items-center gap-2 pt-0.5">
                         @if($v->evidence_image)
                             <button type="button" onclick="openEvidenceModal('{{ $v->evidence_image }}')"
-                                class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold hover:bg-amber-100 transition">
+                                class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold uppercase tracking-wider hover:bg-amber-100 transition cursor-pointer">
                                 View Photo
                             </button>
                         @endif
                         <a href="{{ route('violations.manage', $v->uuid) }}"
-                            class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded-xl bg-[#1f2937] text-white text-xs font-bold hover:bg-gray-800 transition">
+                            class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded-xl bg-[#1f2937] text-white text-xs font-bold uppercase tracking-wider hover:bg-gray-800 transition">
                             Manage
                         </a>
                     </div>
                 </div>
             @empty
                 <div class="px-4 py-14 text-center">
-                    <div class="flex flex-col items-center">
-                        <div class="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center mb-3">
-                            <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M9 12h6m-6 4h6M7 4h10a2 2 0 012 2v12a2 2 0 01-2 2H7a2 2 0 01-2-2V6a2 2 0 012-2z" />
-                            </svg>
-                        </div>
-                        <p class="font-bold text-sm text-gray-600">No violation records yet</p>
-                        <p class="text-xs text-gray-400 mt-1">Reports will appear here once submitted.</p>
-                    </div>
+                    <p class="font-bold text-sm text-gray-600">No violation records yet</p>
+                    <p class="text-xs text-gray-400 mt-1">Reports will appear here once submitted.</p>
                 </div>
             @endforelse
         </div>
@@ -570,97 +560,87 @@ new class extends Component {
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr
-                        class="bg-gray-50 border-b border-gray-200 text-gray-500 text-[11px] uppercase tracking-[0.15em]">
-                        <th class="px-6 py-3.5 font-bold">Student</th>
-                        <th class="px-6 py-3.5 font-bold">Offense</th>
-                        <th class="px-6 py-3.5 font-bold">Reported By</th>
-                        <th class="px-6 py-3.5 font-bold text-center">Status</th>
-                        <th class="px-6 py-3.5 font-bold text-right">Action</th>
+                        class="bg-gray-50/80 border-b border-gray-200 text-gray-500 text-[11px] uppercase tracking-[0.15em]">
+                        <th class="px-6 py-4 font-black">Student</th>
+                        <th class="px-6 py-4 font-black">Offense</th>
+                        <th class="px-6 py-4 font-black">Reported By</th>
+                        <th class="px-6 py-4 font-black text-center">Status</th>
+                        <th class="px-6 py-4 font-black text-right">Action</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     @forelse($this->violations as $v)
-                                    @php
-                                        $isPending = str_starts_with($v->status, 'pending_');
-                                        $statusLabel = match ($v->status) {
-                                            'pending_chairman' => 'Pending Chairman',
-                                            'pending_dean' => 'Pending Dean',
-                                            'pending_sao' => 'Pending SAO',
-                                            'resolved' => 'Resolved',
-                                            'dismissed' => 'Dismissed',
-                                            default => ucfirst(str_replace('_', ' ', $v->status)),
-                                        };
-                                    @endphp
-                                    <tr class="hover:bg-indigo-50/40 transition duration-200">
-                                        <td class="px-6 py-5">
-                                            <div class="flex items-center gap-4">
-                                                @if($v->student?->profile_photo)
-                                                    <img src="{{ asset('storage/' . $v->student->profile_photo) }}"
-                                                        alt="{{ $v->student->name }}" class="w-12 h-12 rounded-full object-cover shadow-sm">
-                                                @else
-                                                    <div
-                                                        class="w-12 h-12 rounded-full bg-[#1f2937] text-amber-400 flex items-center justify-center font-black text-sm shadow-sm">
-                                                        {{ strtoupper(substr($v->student->name ?? '?', 0, 1)) }}
-                                                    </div>
-                                                @endif
-                                                <div>
-                                                    <div class="font-bold text-gray-900">{{ $v->student->name ?? 'Unknown Student' }}
-                                                    </div>
-                                                    <div class="text-xs text-gray-500 mt-1">{{ $v->department->acronym ?? 'N/A' }} •
-                                                        {{ $v->student->id_number ?? 'No ID' }}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td class="px-6 py-5">
-                                            <div class="font-bold text-gray-800">{{ $v->offense->name ?? 'N/A' }}</div>
-                                            @if($v->offense?->category)
-                                                <div
-                                                    class="inline-flex mt-2 px-2.5 py-0.5 rounded-full bg-white border border-gray-200 text-gray-600 text-[10px] uppercase font-bold tracking-wider">
-                                                    {{ $v->offense->category }}
-                                                </div>
-                                            @endif
-                                        </td>
-                                        <td class="px-6 py-5 text-sm text-gray-600 font-medium">{{ $v->cso->name ?? 'Unknown' }}</td>
-                                        <td class="px-6 py-5 text-center">
-                                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase
-                                                                                                                                    {{ $isPending
-                        ? 'bg-amber-100 text-amber-800'
-                        : ($v->status === 'resolved'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-red-100 text-red-800') }}">
-                                                {{ $statusLabel }}
-                                            </span>
-                                        </td>
-                                        <td class="px-6 py-5 text-right">
-                                            <div class="flex justify-end gap-2">
-                                                @if($v->evidence_image)
-                                                    <button type="button" onclick="openEvidenceModal('{{ $v->evidence_image }}')"
-                                                        class="inline-flex items-center px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold hover:bg-amber-100 transition">
-                                                        View Photo
-                                                    </button>
-                                                @endif
-                                                <a href="{{ route('violations.manage', $v->uuid) }}"
-                                                    class="inline-flex items-center px-3 py-2 rounded-xl bg-[#1f2937] text-white text-xs font-bold hover:bg-gray-800 shadow-sm transition">
-                                                    Manage
-                                                </a>
-                                            </div>
-                                        </td>
-                                    </tr>
+                        @php
+                            $isPending = str_starts_with($v->status, 'pending_');
+                            $statusLabel = Str::of($v->status)
+                                ->replace('_', ' ')
+                                ->title()
+                                ->replace('Sao', 'SAO');
+                            $statusClasses = match (true) {
+                                $isPending => 'bg-amber-50 text-amber-800 border-amber-200',
+                                $v->status === 'resolved' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                                default => 'bg-red-50 text-red-700 border-red-200',
+                            };
+                        @endphp
+                        <tr class="hover:bg-gray-50/80 transition duration-150">
+                            <td class="px-6 py-4">
+                                <div class="flex items-center gap-3.5">
+                                    @if($v->student?->profile_photo)
+                                        <img src="{{ $v->student->profile_photo_url }}" alt="{{ $v->student->name }}"
+                                            class="w-11 h-11 rounded-full object-cover border border-amber-500 shadow-xs shrink-0">
+                                    @else
+                                        <div
+                                            class="w-11 h-11 rounded-full bg-[#1f2937] text-amber-400 border border-amber-500 flex items-center justify-center font-black text-xs shadow-xs shrink-0">
+                                            {{ strtoupper(substr($v->student->name ?? '?', 0, 1)) }}
+                                        </div>
+                                    @endif
+                                    <div>
+                                        <div class="font-bold text-sm text-gray-900">
+                                            {{ $v->student->name ?? 'Unknown Student' }}
+                                        </div>
+                                        <div class="text-xs text-gray-500 mt-0.5 uppercase font-semibold">
+                                            {{ $v->department->acronym ?? 'N/A' }} &bull;
+                                            {{ $v->student->id_number ?? 'No ID' }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="font-bold text-sm text-gray-800">{{ $v->offense->name ?? 'N/A' }}</div>
+                                @if($v->offense?->category)
+                                    <div
+                                        class="inline-flex mt-1.5 px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[10px] uppercase font-black tracking-wider">
+                                        {{ $v->offense->category }}
+                                    </div>
+                                @endif
+                            </td>
+                            <td class="px-6 py-4 text-sm text-gray-600 font-medium">{{ $v->cso->name ?? 'Unknown' }}</td>
+                            <td class="px-6 py-4 text-center">
+                                <span
+                                    class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-black tracking-wider uppercase border {{ $statusClasses }}">
+                                    {{ $statusLabel }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-right">
+                                <div class="flex justify-end gap-2">
+                                    @if($v->evidence_image)
+                                        <button type="button" onclick="openEvidenceModal('{{ $v->evidence_image }}')"
+                                            class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold uppercase tracking-wider hover:bg-amber-100 transition cursor-pointer">
+                                            View Photo
+                                        </button>
+                                    @endif
+                                    <a href="{{ route('violations.manage', $v->uuid) }}"
+                                        class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-[#1f2937] text-white text-xs font-bold uppercase tracking-wider hover:bg-gray-800 shadow-xs transition">
+                                        Manage
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
                     @empty
                         <tr>
                             <td colspan="5" class="px-4 py-16 text-center">
-                                <div class="flex flex-col items-center">
-                                    <div class="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center mb-3">
-                                        <svg class="w-7 h-7 text-gray-400" fill="none" stroke="currentColor"
-                                            viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M9 12h6m-6 4h6M7 4h10a2 2 0 012 2v12a2 2 0 01-2 2H7a2 2 0 01-2-2V6a2 2 0 012-2z" />
-                                        </svg>
-                                    </div>
-                                    <p class="font-bold text-gray-600">No violation records yet</p>
-                                    <p class="text-sm text-gray-400 mt-1">Reports will appear here once submitted.</p>
-                                </div>
+                                <p class="font-bold text-sm text-gray-600">No violation records yet</p>
+                                <p class="text-xs text-gray-400 mt-1">Reports will appear here once submitted.</p>
                             </td>
                         </tr>
                     @endforelse

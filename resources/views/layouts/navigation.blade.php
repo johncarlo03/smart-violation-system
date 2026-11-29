@@ -6,9 +6,12 @@
         substr($navParts[0] ?? 'U', 0, 1) .
         (count($navParts) > 1 ? substr(end($navParts), 0, 1) : substr($navParts[0] ?? 'S', 1, 1))
     );
+    $avatarUrl = $navUser->profile_photo
+        ? \Illuminate\Support\Facades\Storage::disk('supabase')->url($navUser->profile_photo)
+        : null;
 @endphp
 
-<nav x-data="{ open: false }" class="bg-white border-b border-gray-100 relative z-40">
+<nav x-data="{ open: false }" class="bg-white border-b border-gray-200/80 relative z-40">
     <!-- Primary Navigation Menu -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16 min-w-0">
@@ -26,14 +29,14 @@
                         {{ __('Dashboard') }}
                     </x-nav-link>
 
-                    @if(in_array($navUser->role, [3, 6, 7]))
-                        <x-nav-link :href="route('sao.violations.index')" :active="request()->routeIs('sao.violations.index')">
+                    @if(in_array((int) $navUser->role, [3, 6, 7], true))
+                        <x-nav-link :href="route('sao.violations.index')" :active="request()->routeIs('sao.violations.index', 'violations.manage')">
                             {{ __('Violation Records') }}
                         </x-nav-link>
                     @endif
 
-                    @if(in_array($navUser->role, [2, 3, 5, 6, 7]))
-                        <x-nav-link :href="route('teacher.reports.index')" :active="request()->routeIs('teacher.reports.index')">
+                    @if(in_array((int) $navUser->role, [2, 3, 5, 6, 7], true))
+                        <x-nav-link :href="route('teacher.reports.index')" :active="request()->routeIs('teacher.reports.index', 'reports.mine')">
                             {{ __('My Reports') }}
                         </x-nav-link>
                     @endif
@@ -41,26 +44,25 @@
             </div>
 
             <!-- Settings Dropdown (Desktop) -->
-            <div class="hidden sm:flex sm:items-center sm:ms-6 shrink-0">
-                @if(in_array((int) $navUser->role, [3, 6, 7]))
+            <div class="hidden sm:flex sm:items-center sm:gap-2 sm:ms-6 shrink-0">
+                @if(in_array((int) $navUser->role, [3, 6, 7], true))
                     <livewire:notification-bell />
                 @endif
+
                 <x-dropdown align="right" width="48">
                     <x-slot name="trigger">
                         <button type="button"
-                            class="inline-flex items-center gap-2.5 px-3 py-1.5 border border-transparent text-sm leading-4 font-medium rounded-lg text-gray-700 bg-white hover:text-gray-900 hover:bg-gray-50 focus:outline-none transition ease-in-out duration-150">
-                            @if($navUser->profile_photo)
-                                <img src="{{ $navUser->profile_photo
-                                    ? \Illuminate\Support\Facades\Storage::disk('supabase')->url($navUser->profile_photo)
-                                    : 'https://ui-avatars.com/api/?name=' . urlencode($navUser->name) }}" alt="{{ $navUser->name }}"
+                            class="inline-flex items-center gap-2.5 px-3 py-1.5 border border-transparent text-sm leading-4 font-bold rounded-xl text-gray-700 bg-white hover:text-gray-900 hover:bg-gray-50 focus:outline-none transition ease-in-out duration-150 cursor-pointer">
+                            @if($avatarUrl)
+                                <img src="{{ $avatarUrl }}"
                                      alt="{{ $navUser->name }}"
                                      onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
-                                     class="w-7 h-7 rounded-full object-cover border border-amber-500 shrink-0 bg-gray-100">
-                                <span class="hidden w-7 h-7 rounded-full bg-[#1f2937] text-amber-400 border border-amber-500 inline-flex items-center justify-center font-bold text-[11px] shrink-0">
+                                     class="w-7 h-7 rounded-full object-cover border border-indigo-500 shrink-0 bg-gray-100">
+                                <span class="hidden w-7 h-7 rounded-full bg-[#1f2937] text-indigo-400 border border-indigo-500 inline-flex items-center justify-center font-black text-[11px] shrink-0">
                                     {{ $navInitials }}
                                 </span>
                             @else
-                                <span class="w-7 h-7 rounded-full bg-[#1f2937] text-amber-400 border border-amber-500 inline-flex items-center justify-center font-bold text-[11px] shrink-0">
+                                <span class="w-7 h-7 rounded-full bg-[#1f2937] text-indigo-400 border border-indigo-500 inline-flex items-center justify-center font-black text-[11px] shrink-0">
                                     {{ $navInitials }}
                                 </span>
                             @endif
@@ -92,13 +94,17 @@
                 </x-dropdown>
             </div>
 
-            <!-- Hamburger -->
-            <div class="-me-2 flex items-center sm:hidden">
+            <!-- Mobile Right Controls (Notification Bell + Hamburger) -->
+            <div class="-me-2 flex items-center gap-1 sm:hidden">
+                @if(in_array((int) $navUser->role, [3, 6, 7], true))
+                    <livewire:notification-bell />
+                @endif
+
                 <button type="button"
                     @click="open = ! open"
                     :aria-expanded="open.toString()"
                     aria-label="Toggle navigation menu"
-                    class="inline-flex items-center justify-center p-2 rounded-lg text-gray-500 hover:text-gray-800 hover:bg-gray-100 focus:outline-none focus:bg-gray-100 focus:text-gray-800 transition duration-150 ease-in-out">
+                    class="inline-flex items-center justify-center p-2 rounded-xl text-gray-500 hover:text-gray-800 hover:bg-gray-100 focus:outline-none focus:bg-gray-100 focus:text-gray-800 transition duration-150 ease-in-out cursor-pointer">
                     <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                         <path x-show="!open" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                         <path x-show="open" x-cloak stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -119,7 +125,7 @@
              x-transition:leave="transition-opacity ease-linear duration-200"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
-             class="fixed inset-0 bg-gray-900/50 z-50"
+             class="fixed inset-0 bg-gray-900/60 z-50"
              @click="open = false">
         </div>
 
@@ -135,28 +141,28 @@
                class="fixed inset-y-0 left-0 max-w-xs w-[85vw] bg-white shadow-2xl z-[60] flex flex-col"
                @click.outside="open = false">
 
-            <!-- Drawer Header / User Info with User Profile Photo -->
-            <div class="p-5 bg-[#1f2937] text-white flex items-center justify-between gap-2 border-b-2 border-amber-500 shrink-0">
+            <!-- Drawer Header / User Info -->
+            <div class="p-5 bg-[#1f2937] text-white flex items-center justify-between gap-2 border-b-2 border-indigo-500 shrink-0">
                 <div class="flex items-center gap-3 min-w-0">
-                    @if($navUser->profile_photo)
+                    @if($avatarUrl)
                         <img
-                            src="{{ \Illuminate\Support\Facades\Storage::disk('supabase')->url($navUser->profile_photo) }}"
+                            src="{{ $avatarUrl }}"
                             alt="{{ $navUser->name }}"
                             onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
-                            class="w-10 h-10 rounded-full object-cover border-2 border-amber-400 shrink-0 bg-gray-700"
+                            class="w-10 h-10 rounded-full object-cover border-2 border-indigo-400 shrink-0 bg-gray-700"
                         >
 
-                        <div class="hidden w-10 h-10 rounded-full bg-gray-800 text-amber-400 border-2 border-amber-400 flex items-center justify-center font-bold text-xs shrink-0">
+                        <div class="hidden w-10 h-10 rounded-full bg-gray-800 text-indigo-400 border-2 border-indigo-400 flex items-center justify-center font-black text-xs shrink-0">
                             {{ $navInitials }}
                         </div>
                     @else
-                        <div class="w-10 h-10 rounded-full bg-gray-800 text-amber-400 border-2 border-amber-400 flex items-center justify-center font-bold text-xs shrink-0">
+                        <div class="w-10 h-10 rounded-full bg-gray-800 text-indigo-400 border-2 border-indigo-400 flex items-center justify-center font-black text-xs shrink-0">
                             {{ $navInitials }}
                         </div>
                     @endif
 
                     <div class="min-w-0">
-                        <h3 class="font-bold text-base truncate">{{ $navUser->name }}</h3>
+                        <h3 class="font-black text-base truncate">{{ $navUser->name }}</h3>
                         <p class="text-xs text-gray-300 truncate">{{ $navUser->email }}</p>
                     </div>
                 </div>
@@ -164,7 +170,7 @@
                 <button type="button"
                     @click="open = false"
                     aria-label="Close navigation menu"
-                    class="p-1.5 rounded-lg hover:bg-gray-700 text-gray-300 hover:text-white transition shrink-0">
+                    class="p-1.5 rounded-lg hover:bg-gray-700 text-gray-300 hover:text-white transition shrink-0 cursor-pointer">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -175,39 +181,39 @@
             <div class="flex-1 overflow-y-auto px-4 py-6 space-y-1.5 bg-white">
                 <a href="{{ route('dashboard') }}"
                    @click="open = false"
-                   class="block px-4 py-2.5 rounded-lg text-sm font-semibold transition {{ request()->routeIs('*dashboard') ? 'bg-gray-100 text-gray-900 border-l-4 border-red-700' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                   class="block px-4 py-2.5 rounded-xl text-sm font-bold transition {{ request()->routeIs('*dashboard') ? 'bg-indigo-50/70 text-indigo-700 border-l-4 border-indigo-600' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
                     {{ __('Dashboard') }}
                 </a>
 
-                @if(in_array($navUser->role, [3, 6, 7]))
+                @if(in_array((int) $navUser->role, [3, 6, 7], true))
                     <a href="{{ route('sao.violations.index') }}"
                        @click="open = false"
-                       class="block px-4 py-2.5 rounded-lg text-sm font-semibold transition {{ request()->routeIs('sao.violations.index') ? 'bg-gray-100 text-gray-900 border-l-4 border-red-700' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                       class="block px-4 py-2.5 rounded-xl text-sm font-bold transition {{ request()->routeIs('sao.violations.index', 'violations.manage') ? 'bg-indigo-50/70 text-indigo-700 border-l-4 border-indigo-600' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
                         {{ __('Violation Records') }}
                     </a>
                 @endif
 
-                {{-- @if(in_array($navUser->role, [2, 5])) --}}
+                @if(in_array((int) $navUser->role, [2, 3, 5, 6, 7], true))
                     <a href="{{ route('teacher.reports.index') }}"
                        @click="open = false"
-                       class="block px-4 py-2.5 rounded-lg text-sm font-semibold transition {{ request()->routeIs('teacher.reports.index') ? 'bg-gray-100 text-gray-900 border-l-4 border-red-700' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                       class="block px-4 py-2.5 rounded-xl text-sm font-bold transition {{ request()->routeIs('teacher.reports.index', 'reports.mine') ? 'bg-indigo-50/70 text-indigo-700 border-l-4 border-indigo-600' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
                         {{ __('My Reports') }}
                     </a>
-                {{-- @endif --}}
+                @endif
 
                 <a href="{{ route('profile.edit') }}"
                    @click="open = false"
-                   class="block px-4 py-2.5 rounded-lg text-sm font-semibold transition {{ request()->routeIs('profile.edit') ? 'bg-gray-100 text-gray-900 border-l-4 border-red-700' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                   class="block px-4 py-2.5 rounded-xl text-sm font-bold transition {{ request()->routeIs('profile.edit') ? 'bg-indigo-50/70 text-indigo-700 border-l-4 border-indigo-600' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
                     {{ __('Profile Settings') }}
                 </a>
             </div>
 
             <!-- Drawer Footer / Logout -->
-            <div class="p-4 border-t border-gray-100 bg-gray-50 shrink-0">
+            <div class="p-4 border-t border-gray-100 bg-gray-50/70 shrink-0">
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit"
-                        class="w-full flex items-center gap-2 text-left px-4 py-2.5 rounded-lg text-sm font-semibold text-red-700 hover:bg-red-50 transition">
+                        class="w-full flex items-center gap-2 text-left px-4 py-2.5 rounded-xl text-sm font-bold text-red-700 hover:bg-red-50 transition cursor-pointer">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />

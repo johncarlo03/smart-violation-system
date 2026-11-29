@@ -37,4 +37,11 @@ class Appeal extends Model implements Auditable
     {
         return $this->belongsTo(User::class, 'reviewed_by');
     }
+
+    public function getEvidenceImageUrlAttribute(): ?string
+    {
+        return $this->evidence_image
+            ? \Illuminate\Support\Facades\Storage::disk('supabase')->url($this->evidence_image)
+            : null;
+    }
 }

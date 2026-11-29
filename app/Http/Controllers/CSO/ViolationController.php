@@ -113,6 +113,18 @@ class ViolationController extends Controller
 
     public function store(Request $request)
     {
+
+        $user = auth()->user();
+
+        $status = match ((int) $user->role) {
+            2, 3, 7 => 'pending_sao',
+            5 => 'pending_chairman',
+            6 => 'pending_dean',
+
+
+            default => throw new \Exception('Unauthorized role to report a violation.'),
+        };
+
         $request->validate([
             'student_id' => 'required|exists:users,id',
             'offense_id' => 'required|exists:offenses,id',
@@ -142,7 +154,7 @@ class ViolationController extends Controller
         if ($request->hasFile('evidence_image')) {
             $imagePath = $request
                 ->file('evidence_image')
-                ->store('evidence', 'public');
+                ->store('evidence', 'supabase');
         }
 
         // $previousViolations = Violation::where('student_id', $student->id)
@@ -156,18 +168,6 @@ class ViolationController extends Controller
         // $penalty = $offense->penalties()
         //     ->where('level', $penaltyLevel)
         //     ->first();
-
-
-        $user = auth()->user();
-
-        $status = match ((int) $user->role) {
-            2, 3, 7 => 'pending_sao',
-            5 => 'pending_chairman',
-            6 => 'pending_dean',
-
-
-            default => throw new \Exception('Unauthorized role to report a violation.'),
-        };
 
         $violation = Violation::create([
             'student_id' => $student->id,
@@ -218,10 +218,9 @@ class ViolationController extends Controller
             );
 
 
-            return back()->with(
-                'success',
-                'Violation successfully forwarded to the Dean.'
-            );
+            return redirect()
+                ->route('sao.violations.index')
+                ->with('success', 'Violation successfully forwarded to the Dean.');
         }
 
         // Dean: pending_dean → pending_sao
@@ -241,17 +240,20 @@ class ViolationController extends Controller
                 'forwarded'
             );
 
-            return back()->with(
-                'success',
-                'Violation successfully forwarded to SAO.'
-            );
+            return redirect()
+                ->route('sao.violations.index')
+                ->with('success', 'Violation successfully forwarded to the SAO.');
         }
 
         abort(403, 'You are not authorized to forward this violation.');
     }
 
-    private function authorizeViolationManagement(Violation $violation)
+    private function authorizeViolationManagement(Violation $violation, bool $allowProcessed = false)
     {
+        $user = auth()->user();
+        $role = (int) $user->role;
+
+        // 1. Pending violations: only the currently assigned office role can access.
         $allowedRole = match ($violation->status) {
             'pending_chairman' => 6,
             'pending_dean' => 7,
@@ -259,21 +261,42 @@ class ViolationController extends Controller
             default => null,
         };
 
-        if (
-            $allowedRole === null ||
-            (int) auth()->user()->role !== $allowedRole
-        ) {
-            return redirect()
-                ->route('sao.dashboard')
-                ->with('access_denied', 'You are not authorized to manage this violation.');
+        if ($allowedRole !== null && $role === $allowedRole) {
+            return null;
         }
 
-        return null;
+        // 2. Processed violations (resolved / dismissed): allow read-only viewing on manage().
+        if ($allowProcessed && in_array($violation->status, ['resolved', 'dismissed'], true)) {
+            $office = match ($role) {
+                7 => 'dean',
+                6 => 'chairman',
+                3 => 'sao',
+                default => null,
+            };
+
+            $hasScopeAccess = match ($office) {
+                'sao' => true,
+                'dean' => $user->department_id && (int) $violation->department_id === (int) $user->department_id,
+                'chairman' => $user->department_id
+                    && $user->course_id
+                    && (int) $violation->department_id === (int) $user->department_id
+                    && (int) $violation->student?->course_id === (int) $user->course_id,
+                default => false,
+            };
+
+            if ($hasScopeAccess) {
+                return null;
+            }
+        }
+
+        return redirect()
+            ->route('sao.dashboard')
+            ->with('access_denied', 'You are not authorized to manage this violation.');
     }
 
     public function manage(Violation $violation)
     {
-        if ($redirect = $this->authorizeViolationManagement($violation)) {
+        if ($redirect = $this->authorizeViolationManagement($violation, allowProcessed: true)) {
             return $redirect;
         }
 

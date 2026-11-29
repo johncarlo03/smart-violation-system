@@ -169,16 +169,16 @@ new class extends Component {
 
 @script
 <script>
-    // const userChannel = 'App.Models.User.' + @js(auth()->id());
+    const userChannel = 'App.Models.User.' + @js(auth()->id());
 
-    // if (window.Echo) {
-    //     window.Echo.private(userChannel)
-    //         .notification((notification) => {
-    //             $wire.$refresh();
-    //         });
+    if (window.Echo) {
+        window.Echo.private(userChannel)
+            .notification((notification) => {
+                $wire.$refresh();
+            });
 
-    // } else {
-    //     console.error('[Bell] Laravel Echo is not initialized.');
-    // }
+    } else {
+        console.error('[Bell] Laravel Echo is not initialized.');
+    }
 </script>
 @endscript

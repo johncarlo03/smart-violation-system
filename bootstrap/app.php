@@ -11,52 +11,52 @@ return Application::configure(basePath: dirname(__DIR__))
         channels: __DIR__ . '/../routes/channels.php',
         health: '/up',
     )
-    ->withExceptions(function (Exceptions $exceptions): void {
+    // ->withExceptions(function (Exceptions $exceptions): void {
 
-        $exceptions->render(function (\Throwable $e, \Illuminate\Http\Request $request) {
-            // Do not redirect API or AJAX requests.
-            if ($request->expectsJson()) {
-                return null;
-            }
+    //     $exceptions->render(function (\Throwable $e, \Illuminate\Http\Request $request) {
+    //         // Do not redirect API or AJAX requests.
+    //         if ($request->expectsJson()) {
+    //             return null;
+    //         }
 
-            // Identify authorization-related 403 errors.
-            $status = match (true) {
-                $e instanceof \Illuminate\Auth\Access\AuthorizationException => 403,
+    //         // Identify authorization-related 403 errors.
+    //         $status = match (true) {
+    //             $e instanceof \Illuminate\Auth\Access\AuthorizationException => 403,
 
-                $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface =>
-                    $e->getStatusCode(),
+    //             $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface =>
+    //                 $e->getStatusCode(),
 
-                default => null,
-            };
+    //             default => null,
+    //         };
 
-            // Only handle unauthorized access.
-            if ($status !== 403) {
-                return null;
-            }
+    //         // Only handle unauthorized access.
+    //         if ($status !== 403) {
+    //             return null;
+    //         }
 
-            // Let Laravel's authentication middleware handle guests.
-            if (!auth()->check()) {
-                return null;
-            }
+    //         // Let Laravel's authentication middleware handle guests.
+    //         if (!auth()->check()) {
+    //             return null;
+    //         }
             
-            $dashboardRoute = 'dashboard';
+    //         $dashboardRoute = 'dashboard';
 
-            // Use the landing page if the dashboard route does not exist.
-            if (!\Illuminate\Support\Facades\Route::has($dashboardRoute)) {
-                $dashboardRoute = \Illuminate\Support\Facades\Route::has('welcome')
-                    ? 'welcome'
-                    : 'login';
-            }
+    //         // Use the landing page if the dashboard route does not exist.
+    //         if (!\Illuminate\Support\Facades\Route::has($dashboardRoute)) {
+    //             $dashboardRoute = \Illuminate\Support\Facades\Route::has('welcome')
+    //                 ? 'welcome'
+    //                 : 'login';
+    //         }
 
-            return redirect()
-                ->route('dashboard')
-                ->with(
-                    'access_denied',
-                    'You are not authorized to access this page.'
-                );
-        });
+    //         return redirect()
+    //             ->route('dashboard')
+    //             ->with(
+    //                 'access_denied',
+    //                 'You are not authorized to access this page.'
+    //             );
+    //     });
 
-    })
+    // })
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->trustProxies(at: '*');
     })

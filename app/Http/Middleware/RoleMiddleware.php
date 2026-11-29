@@ -10,16 +10,16 @@ class RoleMiddleware
 {
     public function handle(Request $request, Closure $next, ...$roles): Response
     {
-        // if (!auth()->check()) {
-        //     return redirect('/login');
-        // }
+        if (!auth()->check()) {
+            return redirect('/login');
+        }
 
         $userRole = (int) auth()->user()->role;
         $allowedRoles = array_map('intval', $roles);
 
-        // if (!in_array($userRole, $allowedRoles, true)) {
-        //     abort(403, 'Unauthorized access');
-        // }
+        if (!in_array($userRole, $allowedRoles, true)) {
+            abort(403, 'Unauthorized access');
+        }
 
         return $next($request);
     }

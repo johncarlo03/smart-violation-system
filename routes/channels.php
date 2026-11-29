@@ -9,14 +9,14 @@ Broadcast::channel('office.sao', function ($user) {
 });
 
 // Chairman: must match both department and course.
-Broadcast::channel(
-    'office.chairman.department.{department}.course.{course}',
-    function ($user, $department, $course) {
-        return (int) $user->role === 6
-            && (int) $user->department_id === (int) $department
-            && (int) $user->course_id === (int) $course;
-    }
-);
+// Broadcast::channel(
+//     'office.chairman.department.{department}.course.{course}',
+//     function ($user, $department, $course) {
+//         return (int) $user->role === 6
+//             && (int) $user->department_id === (int) $department
+//             && (int) $user->course_id === (int) $course;
+//     }
+// );
 
 // Dean: receives updates across all courses in their department.
 Broadcast::channel(

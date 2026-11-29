@@ -225,7 +225,7 @@
                                             <input type="radio" name="role" value="4" {{ old('role') == '4' ? 'checked' : '' }} class="h-4 w-4 text-red-700 border-gray-300 focus:ring-red-700">
                                         </div>
                                         <div class="ml-3 min-w-0">
-                                            <span class="block text-xs font-black uppercase tracking-wider text-red-700">Super Admin</span>
+                                            <span class="block text-xs font-black uppercase tracking-wider text-red-700">Admin</span>
                                             <span class="block text-[11px] font-medium text-gray-400 mt-0.5">Complete root control</span>
                                         </div>
                                     </label>

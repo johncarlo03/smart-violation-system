@@ -10,13 +10,29 @@ new class extends Component {
     #[Url]
     public $search = '';
 
+    public function categoryBadge(string $category): string
+    {
+        return match ($category) {
+            'Academic' => 'bg-gray-100 text-gray-800 border-gray-200',
+            'Non-Academic' => 'bg-amber-50 text-amber-800 border-amber-200',
+            'Serious' => 'bg-orange-50 text-orange-800 border-orange-200',
+            'Very Serious' => 'bg-red-50 text-red-700 border-red-200',
+            default => 'bg-gray-100 text-gray-700 border-gray-200',
+        };
+    }
+
     #[Computed]
     public function offenses()
     {
-        return Offense::where(function ($query) {
-            $query->where('name', 'like', '%' . $this->search . '%')
-                ->orWhere('category', 'like', '%' . $this->search . '%');
-        })
+        $search = trim($this->search);
+
+        return Offense::with(['penalties' => fn ($q) => $q->orderBy('level')])
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'ilike', "%{$search}%")
+                        ->orWhere('category', 'ilike', "%{$search}%");
+                });
+            })
             ->orderByRaw("
                 CASE category
                     WHEN 'Academic' THEN 1
@@ -26,6 +42,7 @@ new class extends Component {
                     ELSE 5
                 END ASC
             ")
+            ->orderBy('name')
             ->get();
     }
 };
@@ -33,37 +50,37 @@ new class extends Component {
 
 <div class="min-w-0">
     {{-- Search Bar --}}
-    <div class="px-4 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/50">
-        <input type="text" wire:model.live.debounce.300ms="search" placeholder="Search by violation name or category..."
-            class="w-full rounded-xl border-gray-200 text-base sm:text-sm font-medium text-gray-800 shadow-xs focus:border-[#1f2937] focus:ring-[#1f2937]">
+    <div class="px-4 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/70">
+        <input type="text"
+            wire:model.live.debounce.300ms="search"
+            placeholder="Search by violation name or category..."
+            class="w-full rounded-xl border-gray-200 bg-white text-base sm:text-sm font-medium text-gray-800 placeholder:text-gray-400 shadow-xs focus:border-[#1f2937] focus:ring-[#1f2937] transition">
     </div>
 
     {{-- Mobile Card List (Visible below md) --}}
-    <div class="md:hidden divide-y divide-gray-100">
+    <div wire:loading.class="opacity-50 pointer-events-none"
+        class="md:hidden divide-y divide-gray-100 transition-opacity">
         @forelse($this->offenses as $offense)
             @php
-                $badgeClasses = match ($offense->category) {
-                    'Academic' => 'bg-gray-100 text-gray-800 border-gray-200',
-                    'Serious', 'Very Serious' => 'bg-red-50 text-red-700 border-red-200',
-                    default => 'bg-amber-50 text-amber-800 border-amber-200',
-                };
+                $badgeClasses = $this->categoryBadge($offense->category);
             @endphp
 
             <div class="p-4 space-y-3 hover:bg-gray-50/70 transition-colors">
                 <div class="flex items-start justify-between gap-2.5">
                     <div class="min-w-0">
-                        <div class="text-[11px] font-mono text-gray-400">#{{ $loop->iteration }}</div>
+                        <div class="text-[11px] font-mono font-bold text-gray-400">#{{ $loop->iteration }}</div>
                         <div class="font-bold text-sm text-gray-900 break-words mt-0.5">{{ $offense->name }}</div>
                     </div>
 
-                    <span class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold border {{ $badgeClasses }}">
+                    <span class="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border {{ $badgeClasses }}">
                         {{ $offense->category }}
                     </span>
                 </div>
 
                 <div class="flex items-center gap-2 pt-0.5">
-                    <button type="button" onclick="document.getElementById('edit-modal-{{ $offense->id }}').showModal()"
-                        class="flex-1 inline-flex items-center justify-center px-3 py-2 text-xs font-bold text-white bg-[#1f2937] hover:bg-gray-800 rounded-xl transition">
+                    <button type="button"
+                        onclick="document.getElementById('edit-modal-{{ $offense->id }}').showModal()"
+                        class="flex-1 inline-flex items-center justify-center px-3 py-2 text-xs font-bold uppercase tracking-wider text-white bg-[#1f2937] hover:bg-gray-800 rounded-xl transition cursor-pointer">
                         Edit
                     </button>
 
@@ -72,52 +89,54 @@ new class extends Component {
                         @csrf
                         @method('DELETE')
                         <button type="submit"
-                            class="w-full inline-flex items-center justify-center px-3 py-2 text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-xl transition">
+                            class="w-full inline-flex items-center justify-center px-3 py-2 text-xs font-bold uppercase tracking-wider text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-xl transition cursor-pointer">
                             Delete
                         </button>
                     </form>
                 </div>
             </div>
         @empty
-            <div class="p-8 text-center text-gray-400 text-sm">
-                No offenses or rules found. Add one to get started!
+            <div class="p-10 text-center text-gray-400 text-sm">
+                @if($search)
+                    No offenses found matching "{{ $search }}".
+                @else
+                    No offenses or rules found. Add one to get started!
+                @endif
             </div>
         @endforelse
     </div>
 
     {{-- Desktop Table (Visible md and up) --}}
-    <div class="hidden md:block overflow-x-auto">
+    <div wire:loading.class="opacity-50 pointer-events-none"
+        class="hidden md:block overflow-x-auto transition-opacity">
         <table class="w-full text-left border-collapse">
             <thead>
-                <tr class="border-b border-gray-200 bg-gray-50">
-                    <th class="p-4 text-xs font-black uppercase tracking-wider text-gray-500">No.</th>
-                    <th class="p-4 text-xs font-black uppercase tracking-wider text-gray-500">Rule / Offense Name</th>
-                    <th class="p-4 text-xs font-black uppercase tracking-wider text-gray-500">Category</th>
-                    <th class="p-4 text-xs font-black uppercase tracking-wider text-gray-500 text-center">Actions</th>
+                <tr class="border-b border-gray-200 bg-gray-50/80">
+                    <th class="px-6 py-4 text-[11px] font-black uppercase tracking-[0.15em] text-gray-500 w-20">No.</th>
+                    <th class="px-6 py-4 text-[11px] font-black uppercase tracking-[0.15em] text-gray-500">Rule / Offense Name</th>
+                    <th class="px-6 py-4 text-[11px] font-black uppercase tracking-[0.15em] text-gray-500">Category</th>
+                    <th class="px-6 py-4 text-[11px] font-black uppercase tracking-[0.15em] text-gray-500 text-center">Actions</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100 text-sm text-gray-700">
                 @forelse($this->offenses as $offense)
                     @php
-                        $badgeClasses = match ($offense->category) {
-                            'Academic' => 'bg-gray-100 text-gray-800 border-gray-200',
-                            'Serious', 'Very Serious' => 'bg-red-50 text-red-700 border-red-200',
-                            default => 'bg-amber-50 text-amber-800 border-amber-200',
-                        };
+                        $badgeClasses = $this->categoryBadge($offense->category);
                     @endphp
 
-                    <tr class="hover:bg-gray-50/70 transition-colors">
-                        <td class="p-4 font-mono text-gray-400">{{ $loop->iteration }}</td>
-                        <td class="p-4 font-medium text-gray-900">{{ $offense->name }}</td>
-                        <td class="p-4">
-                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold border {{ $badgeClasses }}">
+                    <tr class="hover:bg-gray-50/80 transition-colors">
+                        <td class="px-6 py-4 font-mono text-xs font-bold text-gray-400">{{ $loop->iteration }}</td>
+                        <td class="px-6 py-4 font-bold text-gray-900">{{ $offense->name }}</td>
+                        <td class="px-6 py-4">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider border {{ $badgeClasses }}">
                                 {{ $offense->category }}
                             </span>
                         </td>
-                        <td class="p-4 text-center">
+                        <td class="px-6 py-4 text-center">
                             <div class="inline-flex items-center justify-center gap-2">
-                                <button type="button" onclick="document.getElementById('edit-modal-{{ $offense->id }}').showModal()"
-                                    class="px-3.5 py-1.5 text-xs font-bold text-white bg-[#1f2937] hover:bg-gray-800 rounded-xl transition">
+                                <button type="button"
+                                    onclick="document.getElementById('edit-modal-{{ $offense->id }}').showModal()"
+                                    class="px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-white bg-[#1f2937] hover:bg-gray-800 rounded-xl transition cursor-pointer">
                                     Edit
                                 </button>
 
@@ -126,7 +145,7 @@ new class extends Component {
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit"
-                                        class="px-3.5 py-1.5 text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-xl transition">
+                                        class="px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-xl transition cursor-pointer">
                                         Delete
                                     </button>
                                 </form>
@@ -135,8 +154,12 @@ new class extends Component {
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="4" class="p-8 text-center text-gray-400">
-                            No offenses or rules found. Add one to get started!
+                        <td colspan="4" class="p-10 text-center text-gray-400 text-sm">
+                            @if($search)
+                                No offenses found matching "{{ $search }}".
+                            @else
+                                No offenses or rules found. Add one to get started!
+                            @endif
                         </td>
                     </tr>
                 @endforelse
@@ -147,28 +170,44 @@ new class extends Component {
     {{-- Edit Rule Modals --}}
     @foreach($this->offenses as $offense)
         <dialog id="edit-modal-{{ $offense->id }}"
-            class="backdrop:bg-gray-900/60 rounded-2xl p-0 w-[calc(100%-1.5rem)] max-w-md max-h-[90vh] overflow-y-auto shadow-2xl border border-gray-200/80 m-auto">
-            <div class="h-1 w-full bg-gradient-to-r from-red-700 to-amber-500"></div>
-            <div class="p-4 sm:p-6">
-                <div class="flex justify-between items-center gap-3 mb-4">
-                    <h3 class="text-base sm:text-lg font-black text-gray-900">Edit Rule</h3>
-                    <button type="button" onclick="document.getElementById('edit-modal-{{ $offense->id }}').close()"
-                        class="w-8 h-8 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center text-xl leading-none transition shrink-0">&times;</button>
+            class="backdrop:bg-gray-900/60 rounded-2xl p-0 w-[calc(100%-1.5rem)] max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl border border-gray-200/80 m-auto bg-white">
+            <div class="px-5 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/70 flex justify-between items-center gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-600 flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="text-base sm:text-lg font-black text-gray-900 truncate">Edit Rule</h3>
+                        <p class="text-xs text-gray-500 truncate">{{ $offense->name }}</p>
+                    </div>
                 </div>
+                <button type="button" onclick="document.getElementById('edit-modal-{{ $offense->id }}').close()"
+                    class="w-8 h-8 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center text-xl leading-none transition shrink-0 cursor-pointer"
+                    aria-label="Close modal">&times;</button>
+            </div>
 
-                <form action="{{ route('superadmin.offenses.update', $offense->id) }}" method="POST" class="space-y-4">
-                    @csrf
-                    @method('PUT')
+            <form action="{{ route('superadmin.offenses.update', $offense->id) }}" method="POST" class="p-5 sm:p-6 space-y-5">
+                @csrf
+                @method('PUT')
+
+                <div class="space-y-4">
                     <div>
-                        <label class="block text-xs font-black uppercase tracking-wider text-gray-600 mb-1.5">Offense Name</label>
-                        <input type="text" name="name" value="{{ $offense->name }}" required
-                            class="w-full border-gray-200 rounded-xl shadow-xs text-base sm:text-sm text-gray-800 focus:border-[#1f2937] focus:ring-[#1f2937]">
+                        <label for="edit-name-{{ $offense->id }}" class="block text-xs font-black uppercase tracking-wider text-gray-600 mb-1.5">
+                            Offense Name <span class="text-red-600">*</span>
+                        </label>
+                        <input id="edit-name-{{ $offense->id }}" type="text" name="name" value="{{ $offense->name }}" required
+                            class="w-full border-gray-200 rounded-xl shadow-xs text-base sm:text-sm font-medium text-gray-800 focus:border-[#1f2937] focus:ring-[#1f2937]">
                     </div>
 
                     <div>
-                        <label class="block text-xs font-black uppercase tracking-wider text-gray-600 mb-1.5">Category</label>
-                        <select name="category" required
-                            class="w-full border-gray-200 rounded-xl shadow-xs text-base sm:text-sm text-gray-800 focus:border-[#1f2937] focus:ring-[#1f2937]">
+                        <label for="edit-category-{{ $offense->id }}" class="block text-xs font-black uppercase tracking-wider text-gray-600 mb-1.5">
+                            Category <span class="text-red-600">*</span>
+                        </label>
+                        <select id="edit-category-{{ $offense->id }}" name="category" required
+                            class="w-full border-gray-200 rounded-xl shadow-xs text-base sm:text-sm font-medium text-gray-800 focus:border-[#1f2937] focus:ring-[#1f2937]">
                             <option value="" disabled>Select a category</option>
                             <option value="Academic" @selected($offense->category === 'Academic')>Academic</option>
                             <option value="Non-Academic" @selected($offense->category === 'Non-Academic')>Non-Academic</option>
@@ -176,43 +215,45 @@ new class extends Component {
                             <option value="Very Serious" @selected($offense->category === 'Very Serious')>Very Serious</option>
                         </select>
                     </div>
+                </div>
 
-                    <div class="border-t border-gray-100 pt-3 mt-3">
-                        <label class="block text-xs font-black uppercase tracking-wider text-red-700 mb-2.5">Configure Penalties</label>
-                        <div class="space-y-3">
-                            @foreach($offense->penalties as $index => $penalty)
-                                <div>
-                                    <label class="block text-xs font-bold text-gray-700 mb-1">
-                                        @php
-                                            $offensesCount = $index + 1;
-                                            $suffix = match ($offensesCount) {
-                                                1 => 'st',
-                                                2 => 'nd',
-                                                3 => 'rd',
-                                                default => 'th',
-                                            };
-                                        @endphp
-                                        {{ $penalty->level ?? $offensesCount . $suffix . ' Offense' }} Penalty
-                                    </label>
-
-                                    {{-- Array naming structure keeps input data tied directly to the correct penalty row ID --}}
-                                    <textarea name="penalties[{{ $penalty->id }}][description]"
-                                        required
-                                        rows="2"
-                                        class="w-full border-gray-200 rounded-xl shadow-xs focus:border-[#1f2937] focus:ring-[#1f2937] p-2.5 text-base sm:text-sm text-gray-800">{{ $penalty->penalty_description }}</textarea>
-                                </div>
-                            @endforeach
-                        </div>
+                <div class="space-y-3 pt-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[11px] font-black uppercase tracking-[0.15em] text-gray-400">
+                            Graduated Penalties <span class="text-red-600">*</span>
+                        </span>
+                        <div class="h-px flex-1 bg-gray-100"></div>
                     </div>
 
-                    <div class="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-3 border-t border-gray-100">
-                        <button type="button" onclick="document.getElementById('edit-modal-{{ $offense->id }}').close()"
-                            class="w-full sm:w-auto bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition">Cancel</button>
-                        <button type="submit"
-                            class="w-full sm:w-auto bg-[#1f2937] hover:bg-gray-800 text-white px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider shadow-xs transition">Save Changes</button>
+                    <div class="space-y-3 bg-gray-50/80 p-4 rounded-xl border border-gray-200/80">
+                        @foreach($offense->penalties as $index => $penalty)
+                            @php
+                                $levelNumber = $penalty->level ?? ($index + 1);
+                            @endphp
+                            <div>
+                                <label for="edit-penalty-{{ $penalty->id }}" class="block text-xs font-black uppercase tracking-wider text-gray-600 mb-1.5">
+                                    {{ \Illuminate\Support\Number::ordinal($levelNumber) }} Offense Penalty <span class="text-red-600">*</span>
+                                </label>
+                                <textarea id="edit-penalty-{{ $penalty->id }}" name="penalties[{{ $penalty->id }}][description]"
+                                    required
+                                    rows="2"
+                                    class="w-full border-gray-200 bg-white rounded-xl shadow-xs focus:border-[#1f2937] focus:ring-[#1f2937] p-2.5 text-base sm:text-sm font-medium text-gray-800">{{ $penalty->penalty_description }}</textarea>
+                            </div>
+                        @endforeach
                     </div>
-                </form>
-            </div>
+                </div>
+
+                <div class="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-4 border-t border-gray-100">
+                    <button type="button" onclick="document.getElementById('edit-modal-{{ $offense->id }}').close()"
+                        class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-gray-300 bg-white hover:bg-gray-100 text-gray-700 text-xs font-bold uppercase tracking-wider transition cursor-pointer">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                        class="w-full sm:w-auto bg-[#1f2937] hover:bg-gray-800 text-white px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider shadow-xs transition cursor-pointer">
+                        Save Changes
+                    </button>
+                </div>
+            </form>
         </dialog>
     @endforeach
 </div>

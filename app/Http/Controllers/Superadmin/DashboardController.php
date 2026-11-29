@@ -17,7 +17,7 @@ class DashboardController extends Controller
         $activeCSO = User::whereIn('role', [2])->count();
         $activeSAO = User::whereIn('role', [3])->count(); 
         $activeTS = User::whereIn('role', [5])->count();
-        $databasePayload = Violation::count(); // Total records processed by the app
+        $violationRecords = Violation::count(); // Total records processed by the app
 
         // 2. Chart 1: Account Distribution by Department (How heavy is each database link)
         $deptStats = Department::select('id', 'name')
@@ -43,7 +43,7 @@ class DashboardController extends Controller
             'activeCSO',
             'activeSAO',
             'activeTS',
-            'databasePayload', 
+            'violationRecords', 
             'deptStats', 
             'topOfficers', 
             'auditLogs'

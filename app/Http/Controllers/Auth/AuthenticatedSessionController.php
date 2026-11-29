@@ -50,7 +50,14 @@ class AuthenticatedSessionController extends Controller
             default => route('dashboard', absolute: false),
         };
 
-        return redirect()->to($home);
+        $response = redirect()->to($home);
+
+        logger()->info('LOGIN REDIRECT RESPONSE', [
+            'status' => $response->getStatusCode(),
+            'location' => $response->headers->get('Location'),
+        ]);
+
+        return $response;
     }
 
     /**

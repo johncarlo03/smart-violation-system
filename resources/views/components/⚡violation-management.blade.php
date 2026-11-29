@@ -9,8 +9,10 @@ use Illuminate\Database\Eloquent\Builder;
 
 new class extends Component {
 
+    #[Locked]
     public string $office;
 
+    #[Locked]
     public ?int $departmentId = null;
 
     public ?int $courseId = null;
@@ -145,8 +147,20 @@ new class extends Component {
         ];
     }
 
-    public function refreshDashboard(array $event = []): void
+    public function refreshDashboard($event = []): void
     {
+        $event = is_array($event) ? $event : [];
+        $user = auth()->user();
+
+        // Chairmen only react to events from their own course.
+        if (
+            (int) $user->role === 6
+            && isset($event['course_id'])
+            && (int) $event['course_id'] !== (int) $user->course_id
+        ) {
+            return;
+        }
+
         unset(
             $this->summaryStats,
             $this->totalViolations,
@@ -154,9 +168,10 @@ new class extends Component {
             $this->majorIncidents,
             $this->topOffenses,
             $this->deptStats,
-            $this->violations,
+            $this->violations
         );
 
+        // The bell refreshes itself from its own notification broadcast.
         $this->dispatch(
             'show-violation-toast',
             message: $event['message'] ?? 'A violation has been updated.',
@@ -341,7 +356,7 @@ new class extends Component {
             @foreach(['day' => 'Today', 'week' => 'Week', 'month' => 'Month', 'year' => 'Year', 'all' => 'All'] as $key => $label)
                 <button type="button" wire:click="setPeriod('{{ $key }}')"
                     class="px-3.5 py-1.5 text-xs font-bold rounded-lg transition
-                            {{ $this->period === $key ? 'bg-indigo-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100' }}">
+                                    {{ $this->period === $key ? 'bg-indigo-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100' }}">
                     {{ $label }}
                 </button>
             @endforeach
@@ -498,7 +513,7 @@ new class extends Component {
 
                         <span
                             class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase
-                                        {{ $isPending ? 'bg-amber-100 text-amber-800' : ($v->status === 'resolved' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800') }}">
+                                                {{ $isPending ? 'bg-amber-100 text-amber-800' : ($v->status === 'resolved' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800') }}">
                             {{ $statusLabel }}
                         </span>
                     </div>
@@ -609,7 +624,7 @@ new class extends Component {
                                         <td class="px-6 py-5 text-sm text-gray-600 font-medium">{{ $v->cso->name ?? 'Unknown' }}</td>
                                         <td class="px-6 py-5 text-center">
                                             <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase
-                                                                                                    {{ $isPending
+                                                                                                                                    {{ $isPending
                         ? 'bg-amber-100 text-amber-800'
                         : ($v->status === 'resolved'
                             ? 'bg-emerald-100 text-emerald-800'

@@ -17,6 +17,20 @@ new class extends Component {
         $this->resetPage();
     }
 
+    public function roleBadge(int $role): array
+    {
+        return match ($role) {
+            1 => ['label' => 'Student', 'classes' => 'bg-gray-100 text-gray-800 border-gray-200'],
+            2 => ['label' => 'CSO Officer', 'classes' => 'bg-orange-50 text-orange-800 border-orange-200'],
+            3 => ['label' => 'SAO Faculty', 'classes' => 'bg-emerald-50 text-emerald-800 border-emerald-200'],
+            4 => ['label' => 'Admin', 'classes' => 'bg-red-50 text-red-700 border-red-200'],
+            5 => ['label' => 'Teaching Staff', 'classes' => 'bg-amber-50 text-amber-800 border-amber-200'],
+            6 => ['label' => 'Chairman', 'classes' => 'bg-amber-50 text-amber-800 border-amber-200'],
+            7 => ['label' => 'Dean', 'classes' => 'bg-amber-50 text-amber-800 border-amber-200'],
+            default => ['label' => 'User', 'classes' => 'bg-gray-100 text-gray-700 border-gray-200'],
+        };
+    }
+
     #[Computed]
     public function users()
     {
@@ -61,29 +75,21 @@ new class extends Component {
 
 <div class="min-w-0">
     {{-- Search Bar --}}
-    <div class="px-4 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/50">
+    <div class="px-4 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/70">
         <input
             type="text"
             wire:model.live.debounce.300ms="search"
             placeholder="Search by name, email, ID, or RFID..."
-            class="w-full rounded-xl border-gray-200 text-base sm:text-sm font-medium text-gray-800 shadow-xs focus:border-[#1f2937] focus:ring-[#1f2937]"
+            class="w-full rounded-xl border-gray-200 bg-white text-base sm:text-sm font-medium text-gray-800 placeholder:text-gray-400 shadow-xs focus:border-[#1f2937] focus:ring-[#1f2937] transition"
         >
     </div>
 
     {{-- Mobile Card List (Visible below md) --}}
-    <div class="md:hidden divide-y divide-gray-100">
+    <div wire:loading.class="opacity-50 pointer-events-none"
+        class="md:hidden divide-y divide-gray-100 transition-opacity">
         @forelse($this->users as $user)
             @php
-                $roleMeta = match ((int) $user->role) {
-                    1 => ['label' => 'Student', 'classes' => 'bg-gray-100 text-gray-800 border-gray-200'],
-                    2 => ['label' => 'CSO Officer', 'classes' => 'bg-amber-50 text-amber-800 border-amber-200'],
-                    3 => ['label' => 'SAO Faculty', 'classes' => 'bg-emerald-50 text-emerald-800 border-emerald-200'],
-                    4 => ['label' => 'Admin', 'classes' => 'bg-red-50 text-red-700 border-red-200'],
-                    5 => ['label' => 'Teaching Staff', 'classes' => 'bg-amber-50 text-amber-800 border-amber-200'],
-                    6 => ['label' => 'Chairman', 'classes' => 'bg-amber-50 text-amber-800 border-amber-200'],
-                    7 => ['label' => 'Dean', 'classes' => 'bg-amber-50 text-amber-800 border-amber-200'],
-                    default => ['label' => 'User', 'classes' => 'bg-gray-100 text-gray-700 border-gray-200'],
-                };
+                $roleMeta = $this->roleBadge((int) $user->role);
             @endphp
 
             <div class="p-4 space-y-3 hover:bg-gray-50/70 transition">
@@ -93,19 +99,19 @@ new class extends Component {
                         <div class="text-xs text-gray-500 truncate mt-0.5">{{ $user->email }}</div>
                     </div>
 
-                    <span class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full border {{ $roleMeta['classes'] }}">
+                    <span class="shrink-0 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border {{ $roleMeta['classes'] }}">
                         {{ $roleMeta['label'] }}
                     </span>
                 </div>
 
                 <div class="bg-gray-50 rounded-xl p-3 border border-gray-100 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600">
-                    <div><span class="font-semibold text-gray-800">ID:</span> {{ $user->id_number }}</div>
-                    <div><span class="font-semibold text-gray-800">RFID:</span> {{ $user->rfid_number ?? 'N/A' }}</div>
+                    <div><span class="font-bold text-gray-800">ID:</span> {{ $user->id_number }}</div>
+                    <div><span class="font-bold text-gray-800">RFID:</span> {{ $user->rfid_number ?? 'N/A' }}</div>
                 </div>
 
                 <div class="flex items-center gap-2 pt-0.5">
                     <button type="button"
-                        class="edit-user-btn flex-1 inline-flex items-center justify-center px-3 py-2 rounded-xl bg-[#1f2937] hover:bg-gray-800 text-white text-xs font-bold transition"
+                        class="edit-user-btn flex-1 inline-flex items-center justify-center px-3 py-2 rounded-xl bg-[#1f2937] hover:bg-gray-800 text-white text-xs font-bold uppercase tracking-wider transition cursor-pointer"
                         data-id="{{ $user->id }}"
                         data-name="{{ $user->name }}"
                         data-id_number="{{ $user->id_number }}"
@@ -119,7 +125,7 @@ new class extends Component {
                     </button>
 
                     <button type="button"
-                        class="delete-user-btn flex-1 inline-flex items-center justify-center px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-bold transition"
+                        class="delete-user-btn flex-1 inline-flex items-center justify-center px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-bold uppercase tracking-wider transition cursor-pointer"
                         data-id="{{ $user->id }}"
                         data-name="{{ $user->name }}">
                         Delete
@@ -138,49 +144,41 @@ new class extends Component {
     </div>
 
     {{-- Desktop Table (Visible md and up) --}}
-    <div class="hidden md:block overflow-x-auto">
+    <div wire:loading.class="opacity-50 pointer-events-none"
+        class="hidden md:block overflow-x-auto transition-opacity">
         <table class="w-full text-left border-collapse">
             <thead>
-                <tr class="border-b border-gray-200 bg-gray-50/70">
-                    <th class="p-4 text-xs font-black uppercase tracking-wider text-gray-500">Name / Email</th>
-                    <th class="p-4 text-xs font-black uppercase tracking-wider text-gray-500">ID / RFID</th>
-                    <th class="p-4 text-xs font-black uppercase tracking-wider text-gray-500">Role</th>
-                    <th class="p-4 text-xs font-black uppercase tracking-wider text-gray-500 text-center">Actions</th>
+                <tr class="border-b border-gray-200 bg-gray-50/80">
+                    <th class="px-6 py-4 text-[11px] font-black uppercase tracking-[0.15em] text-gray-500">Name / Email</th>
+                    <th class="px-6 py-4 text-[11px] font-black uppercase tracking-[0.15em] text-gray-500">ID / RFID</th>
+                    <th class="px-6 py-4 text-[11px] font-black uppercase tracking-[0.15em] text-gray-500">Role</th>
+                    <th class="px-6 py-4 text-[11px] font-black uppercase tracking-[0.15em] text-gray-500 text-center">Actions</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100">
                 @forelse($this->users as $user)
                     @php
-                        $roleMeta = match ((int) $user->role) {
-                            1 => ['label' => 'Student', 'classes' => 'bg-gray-100 text-gray-800 border-gray-200'],
-                            2 => ['label' => 'CSO Officer', 'classes' => 'bg-amber-50 text-amber-800 border-amber-200'],
-                            3 => ['label' => 'SAO Faculty', 'classes' => 'bg-emerald-50 text-emerald-800 border-emerald-200'],
-                            4 => ['label' => 'Admin', 'classes' => 'bg-red-50 text-red-700 border-red-200'],
-                            5 => ['label' => 'Teaching Staff', 'classes' => 'bg-amber-50 text-amber-800 border-amber-200'],
-                            6 => ['label' => 'Chairman', 'classes' => 'bg-blue-50 text-blue-800 border-blue-200'],
-                            7 => ['label' => 'Dean', 'classes' => 'bg-amber-50 text-amber-800 border-amber-200'],
-                            default => ['label' => 'User', 'classes' => 'bg-gray-100 text-gray-700 border-gray-200'],
-                        };
+                        $roleMeta = $this->roleBadge((int) $user->role);
                     @endphp
 
-                    <tr class="hover:bg-gray-50/70 transition">
-                        <td class="p-4">
+                    <tr class="hover:bg-gray-50/80 transition">
+                        <td class="px-6 py-4">
                             <div class="font-bold text-gray-900 text-sm">{{ $user->name }}</div>
                             <div class="text-xs text-gray-500 mt-0.5">{{ $user->email }}</div>
                         </td>
-                        <td class="p-4 text-sm font-medium text-gray-700">
-                            <div>ID: {{ $user->id_number }}</div>
-                            <div class="text-xs text-gray-500 mt-0.5">RFID: {{ $user->rfid_number ?? 'N/A' }}</div>
+                        <td class="px-6 py-4 text-sm font-medium text-gray-700">
+                            <div><span class="text-xs font-bold text-gray-400 uppercase mr-1">ID:</span>{{ $user->id_number }}</div>
+                            <div class="text-xs text-gray-500 mt-0.5"><span class="font-bold text-gray-400 uppercase mr-1">RFID:</span>{{ $user->rfid_number ?? 'N/A' }}</div>
                         </td>
-                        <td class="p-4">
-                            <span class="text-xs font-semibold px-2.5 py-1 rounded-full border {{ $roleMeta['classes'] }}">
+                        <td class="px-6 py-4">
+                            <span class="inline-flex items-center text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border {{ $roleMeta['classes'] }}">
                                 {{ $roleMeta['label'] }}
                             </span>
                         </td>
-                        <td class="p-4 text-center">
+                        <td class="px-6 py-4 text-center">
                             <div class="inline-flex items-center justify-center gap-2">
                                 <button type="button"
-                                    class="edit-user-btn inline-flex items-center px-3 py-1.5 rounded-xl bg-[#1f2937] hover:bg-gray-800 text-white text-xs font-bold transition"
+                                    class="edit-user-btn inline-flex items-center px-3.5 py-1.5 rounded-xl bg-[#1f2937] hover:bg-gray-800 text-white text-xs font-bold uppercase tracking-wider transition cursor-pointer"
                                     data-id="{{ $user->id }}"
                                     data-name="{{ $user->name }}"
                                     data-id_number="{{ $user->id_number }}"
@@ -193,7 +191,7 @@ new class extends Component {
                                     Edit
                                 </button>
                                 <button type="button"
-                                    class="delete-user-btn inline-flex items-center px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-bold transition"
+                                    class="delete-user-btn inline-flex items-center px-3.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-bold uppercase tracking-wider transition cursor-pointer"
                                     data-id="{{ $user->id }}"
                                     data-name="{{ $user->name }}">
                                     Delete
@@ -223,7 +221,7 @@ new class extends Component {
 
     {{-- Pagination --}}
     @if($this->users->hasPages())
-        <div class="px-4 sm:px-6 py-4 bg-gray-50 border-t border-gray-100 overflow-x-auto">
+        <div class="px-4 sm:px-6 py-4 bg-gray-50/70 border-t border-gray-100 overflow-x-auto">
             {{ $this->users->links() }}
         </div>
     @endif

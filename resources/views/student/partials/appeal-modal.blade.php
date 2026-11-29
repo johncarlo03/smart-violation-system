@@ -16,7 +16,7 @@
         x-transition:leave="transition ease-in duration-200"
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0"
-        class="fixed inset-0 bg-black/60" 
+        class="fixed inset-0 bg-gray-900/60" 
         @click="open = false"
     ></div>
 
@@ -29,69 +29,78 @@
         x-transition:leave="transition ease-in duration-200"
         x-transition:leave-start="opacity-100 scale-100 translate-y-0"
         x-transition:leave-end="opacity-0 scale-95 translate-y-4"
-        class="relative bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden my-auto max-h-[90vh] flex flex-col z-10"
+        class="relative bg-white w-full max-w-lg rounded-2xl border border-gray-200/80 shadow-2xl overflow-hidden my-auto max-h-[90vh] flex flex-col z-10"
     >
 
         <!-- Header -->
-        <div class="bg-orange-800 px-5 py-4 text-white shrink-0">
-            <div class="flex items-center justify-between gap-3">
-                <div>
-                    <h3 class="text-base sm:text-lg font-bold">Appeal Violation</h3>
-                    <p class="text-orange-200 text-xs sm:text-sm mt-0.5">Submit your request for review.</p>
-                </div>
-                
-                <!-- Modernized Close Button -->
-                <button 
-                    type="button" 
-                    @click="open = false" 
-                    class="shrink-0 p-1.5 rounded-full text-orange-200 hover:text-white hover:bg-orange-700/60 focus:outline-none focus:ring-2 focus:ring-orange-400 transition"
-                    aria-label="Close modal"
-                >
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
+        <div class="px-5 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/70 flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200/80 text-indigo-600 flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
                     </svg>
-                </button>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="text-base sm:text-lg font-black text-gray-900 truncate">Appeal Violation</h3>
+                    <p class="text-xs text-gray-500">Submit your formal request for review.</p>
+                </div>
             </div>
+            
+            <button 
+                type="button" 
+                @click="open = false" 
+                class="w-8 h-8 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center text-xl leading-none transition shrink-0 cursor-pointer"
+                aria-label="Close modal"
+            >
+                &times;
+            </button>
         </div>
 
         <!-- Body Form -->
-        <form method="POST" :action="`/student/violations/${violationId}/appeal`" enctype="multipart/form-data" class="p-5 sm:p-6 overflow-y-auto space-y-4">
+        <form method="POST" :action="`/student/violations/${violationId}/appeal`" enctype="multipart/form-data" class="p-5 sm:p-6 overflow-y-auto space-y-5">
             @csrf
 
             <div>
-                <label class="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5">Reason for Appeal</label>
+                <label class="block text-[11px] font-black uppercase tracking-[0.12em] text-gray-500 mb-2">
+                    Reason for Appeal
+                </label>
                 <textarea name="reason" rows="4" required minlength="20" maxlength="2000"
-                    class="w-full rounded-xl border-gray-300 text-xs sm:text-sm focus:border-orange-500 focus:ring-orange-500 transition shadow-sm"
+                    class="w-full rounded-xl border-gray-200 text-base sm:text-sm font-medium text-gray-800 placeholder:text-gray-400 focus:border-[#1f2937] focus:ring-[#1f2937] transition shadow-xs"
                     placeholder="Explain why you believe this violation should be reviewed..."></textarea>
-                <p class="text-[11px] text-gray-500 mt-1">Please provide a clear and factual explanation. (Minimum of 20 characters)</p>
+                <p class="text-[11px] text-gray-400 font-medium mt-1.5">
+                    Provide a clear and factual explanation (minimum of 20 characters).
+                </p>
             </div>
 
             <div>
-                <label class="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5">
+                <label class="block text-[11px] font-black uppercase tracking-[0.12em] text-gray-500 mb-2">
                     Supporting Evidence
-                    <span class="font-normal text-gray-400">(Optional)</span>
+                    <span class="font-semibold text-gray-400 normal-case tracking-normal">(Optional)</span>
                 </label>
                 <input type="file" onchange="handleImageUpload(event)" id="evidence_image" name="evidence_image" accept=".jpg,.jpeg,.png"
-                    class="block w-full text-xs sm:text-sm text-gray-600 border border-gray-300 rounded-xl p-2 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-orange-50 file:text-orange-800 hover:file:bg-orange-100 transition cursor-pointer">
-                <p id="upload-status" class="text-[11px] text-gray-400 mt-1">JPG or PNG, maximum 2MB.</p>
+                    class="block w-full text-xs sm:text-sm text-gray-600 border border-gray-200 bg-gray-50/50 rounded-xl p-2 file:mr-3 file:py-1.5 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-black file:uppercase file:tracking-wider file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition cursor-pointer">
+                <p id="upload-status" class="text-[11px] text-gray-400 font-medium mt-1.5">
+                    JPG or PNG, maximum 2MB.
+                </p>
             </div>
 
-            <div class="bg-orange-50/80 border border-orange-100 rounded-xl p-3.5">
-                <p class="text-xs text-orange-950 leading-relaxed">
-                    <strong class="font-bold">Before submitting:</strong>
+            <div class="bg-indigo-50/70 border border-indigo-200/80 rounded-xl p-4">
+                <p class="text-xs text-gray-700 leading-relaxed">
+                    <strong class="font-black text-indigo-800 uppercase tracking-wider text-[11px] block mb-0.5">Before submitting</strong>
                     Please provide accurate information and any supporting evidence relevant to your appeal.
-                    The Student Affairs Office will review your submission.
+                    The reviewing office will evaluate your submission before making a final decision.
                 </p>
             </div>
 
             <!-- Modal Action Buttons -->
-            <div class="flex items-center justify-end gap-2.5 pt-2">
+            <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-3 border-t border-gray-100">
                 <button type="button" @click="open = false"
-                    class="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 text-xs sm:text-sm font-semibold hover:bg-gray-200 transition focus:outline-none">
+                    class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-gray-300 bg-white hover:bg-gray-100 text-gray-700 text-xs font-bold uppercase tracking-wider transition cursor-pointer">
                     Cancel
                 </button>
                 <button type="submit" id="submit-appeal-btn"
-                    class="px-5 py-2 rounded-xl bg-orange-800 text-white text-xs sm:text-sm font-semibold hover:bg-orange-900 transition focus:outline-none active:scale-[0.99] shadow-sm">
+                    class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#1f2937] hover:bg-gray-800 disabled:opacity-50 text-white text-xs font-black uppercase tracking-wider shadow-xs transition cursor-pointer">
                     Submit Appeal
                 </button>
             </div>
@@ -116,7 +125,7 @@
         submitBtn.innerText = 'Optimizing Image...';
         if (statusText) {
             statusText.innerText = 'Compressing image for upload...';
-            statusText.classList.replace('text-gray-400', 'text-orange-700');
+            statusText.className = 'text-[11px] text-indigo-600 font-bold mt-1.5';
         }
 
         const options = {
@@ -136,14 +145,14 @@
             event.target.files = dataTransfer.files;
 
             if (statusText) {
-                statusText.innerText = `Image compressed successfully (${(compressedFile.size / 1024).toFixed(0)} KB)!`;
-                statusText.classList.replace('text-orange-700', 'text-emerald-600');
+                statusText.innerText = `Image compressed successfully (${(compressedFile.size / 1024).toFixed(0)} KB).`;
+                statusText.className = 'text-[11px] text-emerald-700 font-bold mt-1.5';
             }
         } catch (error) {
             console.error(error);
             if (statusText) {
                 statusText.innerText = 'Error compressing image. Original file kept.';
-                statusText.classList.replace('text-orange-700', 'text-rose-600');
+                statusText.className = 'text-[11px] text-red-700 font-bold mt-1.5';
             }
         } finally {
             submitBtn.disabled = false;

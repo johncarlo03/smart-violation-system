@@ -50,7 +50,9 @@
                         <button type="button"
                             class="inline-flex items-center gap-2.5 px-3 py-1.5 border border-transparent text-sm leading-4 font-medium rounded-lg text-gray-700 bg-white hover:text-gray-900 hover:bg-gray-50 focus:outline-none transition ease-in-out duration-150">
                             @if($navUser->profile_photo)
-                                <img src="{{ asset('storage/' . $navUser->profile_photo) }}"
+                                <img src="{{ $navUser->profile_photo
+                                    ? \Illuminate\Support\Facades\Storage::disk('supabase')->url($navUser->profile_photo)
+                                    : 'https://ui-avatars.com/api/?name=' . urlencode($navUser->name) }}" alt="{{ $navUser->name }}"
                                      alt="{{ $navUser->name }}"
                                      onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
                                      class="w-7 h-7 rounded-full object-cover border border-amber-500 shrink-0 bg-gray-100">
@@ -137,10 +139,13 @@
             <div class="p-5 bg-[#1f2937] text-white flex items-center justify-between gap-2 border-b-2 border-amber-500 shrink-0">
                 <div class="flex items-center gap-3 min-w-0">
                     @if($navUser->profile_photo)
-                        <img src="{{ asset('storage/' . $navUser->profile_photo) }}"
-                             alt="{{ $navUser->name }}"
-                             onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
-                             class="w-10 h-10 rounded-full object-cover border-2 border-amber-400 shrink-0 bg-gray-700">
+                        <img
+                            src="{{ \Illuminate\Support\Facades\Storage::disk('supabase')->url($navUser->profile_photo) }}"
+                            alt="{{ $navUser->name }}"
+                            onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                            class="w-10 h-10 rounded-full object-cover border-2 border-amber-400 shrink-0 bg-gray-700"
+                        >
+
                         <div class="hidden w-10 h-10 rounded-full bg-gray-800 text-amber-400 border-2 border-amber-400 flex items-center justify-center font-bold text-xs shrink-0">
                             {{ $navInitials }}
                         </div>

@@ -40,7 +40,7 @@ class ProfileController extends Controller
             }
 
             // Store file inside storage/app/public/profiles
-            $path = $request->file('profile_photo')->store('profiles', 'public');
+            $path = $request->file('profile_photo')->store('profiles', 'supabase');
 
             // Save path to your existing column
             $request->user()->profile_photo = $path;

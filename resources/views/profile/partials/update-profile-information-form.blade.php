@@ -25,9 +25,9 @@
             <div class="flex flex-col sm:flex-row sm:items-center gap-4 mt-2">
                 {{-- Current Avatar --}}
                 <div class="shrink-0" x-show="!photoPreview">
-                    <img class="w-20 h-20 rounded-2xl object-cover border-2 border-gray-100 shadow-sm bg-gray-50"
-                        src="{{ $user->profile_photo ? asset('storage/' . $user->profile_photo) : 'https://ui-avatars.com/api/?name=' . urlencode($user->name) }}"
-                        alt="{{ $user->name }}">
+                    <img class="w-20 h-20 rounded-2xl object-cover border-2 border-gray-100 shadow-sm bg-gray-50" src="{{ $user->profile_photo
+                        ? \Illuminate\Support\Facades\Storage::disk('supabase')->url($user->profile_photo)
+                        : 'https://ui-avatars.com/api/?name=' . urlencode($user->name) }}" alt="{{ $user->name }}">
                 </div>
 
                 {{-- Live Image Preview --}}
@@ -54,12 +54,11 @@
 
         {{-- Name Input --}}
         <div>
-            <x-input-label for="name" :value="__('Full Name')" 
-                class="text-xs sm:text-sm font-semibold text-gray-700" />
+            <x-input-label for="name" :value="__('Full Name')" class="text-xs sm:text-sm font-semibold text-gray-700" />
             <x-text-input id="name" name="name" type="text"
                 class="mt-1.5 block w-full rounded-xl border-gray-300 text-xs sm:text-sm focus:border-[#1f2937] focus:ring-[#1f2937] transition shadow-sm cursor-not-allowed bg-gray-100"
-                :value="old('name', $user->name)" disabled autocomplete="name" />
-                
+                :value="old('name', $user->name)" readonly autocomplete="name" />
+
             <x-input-error class="mt-2 text-red-700" :messages="$errors->get('name')" />
         </div>
 

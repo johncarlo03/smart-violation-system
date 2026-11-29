@@ -161,7 +161,7 @@
             class="px-6 py-5 border-b border-gray-100 flex items-center justify-between hover:bg-gray-50/70 transition duration-200 group shrink-0">
             <div class="flex items-center gap-3 min-w-0">
                 @if($saUser->profile_photo)
-                    <img src="{{ asset('storage/' . $saUser->profile_photo) }}"
+                    <img src="{{ \Illuminate\Support\Facades\Storage::disk('supabase')->url($saUser->profile_photo) }}"
                          alt="{{ $saUser->name }}"
                          onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
                          class="w-10 h-10 rounded-full object-cover border border-amber-500 shadow-sm group-hover:scale-105 transition duration-200 shrink-0">

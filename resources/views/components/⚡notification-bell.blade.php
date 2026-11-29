@@ -1,3 +1,4 @@
+
 <?php
 
 use Livewire\Component;
@@ -15,26 +16,26 @@ new class extends Component {
 
         switch ((int) $user->role) {
 
-            // Chairman: own department and course.
+            // Chairman: own department AND course/program.
             case 6:
                 if (!$user->department_id || !$user->course_id) {
-                    return $query->whereRaw('1 = 0');
+                    abort(403, 'Your account has no assigned department or course.');
                 }
 
                 $query->where(
                     'data->department_id',
                     $user->department_id
                 )->where(
-                        'data->course_id',
-                        $user->course_id
-                    );
+                    'data->course_id',
+                    $user->course_id
+                );
 
                 break;
 
-            // Dean: own department.
+            // Dean: own department, all courses.
             case 7:
                 if (!$user->department_id) {
-                    return $query->whereRaw('1 = 0');
+                    abort(403, 'Your account has no assigned department.');
                 }
 
                 $query->where(
@@ -44,13 +45,12 @@ new class extends Component {
 
                 break;
 
-            // SAO: all departments.
+            // SAO: all departments and courses.
             case 3:
                 break;
 
-            // Other roles: no notifications.
             default:
-                return $query->whereRaw('1 = 0');
+                abort(403, 'Unauthorized access.');
         }
 
         return $query;
@@ -92,16 +92,14 @@ new class extends Component {
 ?>
 
 <div x-data="{ bellOpen: false }" class="relative">
-    <button type="button" @click="bellOpen = !bellOpen"
-        class="relative p-2 rounded-xl hover:bg-gray-100 transition focus:outline-none">
+    <button type="button" @click="bellOpen = !bellOpen" class="relative p-2 rounded-xl hover:bg-gray-100 transition focus:outline-none">
         <svg class="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                 d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 00-5-5.9V4a1 1 0 00-2 0v1.1A6 6 0 006 11v3.2a2 2 0 01-.6 1.4L4 17h5m6 0a3 3 0 01-6 0" />
         </svg>
 
         @if ($unreadCount > 0)
-            <span
-                class="absolute top-0.5 right-0.5 min-w-5 h-5 px-1 flex items-center justify-center rounded-full bg-red-500 text-white text-[11px] font-bold">
+            <span class="absolute top-0.5 right-0.5 min-w-5 h-5 px-1 flex items-center justify-center rounded-full bg-red-500 text-white text-[11px] font-bold">
                 {{ $unreadCount > 99 ? '99+' : $unreadCount }}
             </span>
         @endif
@@ -129,11 +127,11 @@ new class extends Component {
         <div class="max-h-96 overflow-y-auto">
             @forelse ($notifications as $notification)
                 <button type="button" wire:key="notification-{{ $notification->id }}"
-                    wire:click.stop="markAsRead('{{ $notification->id }}')" class="w-full text-left p-4 border-b border-gray-100 hover:bg-gray-50 transition
-                               {{ $notification->read_at ? 'bg-white' : 'bg-indigo-50/60' }}">
+                    wire:click.stop="markAsRead('{{ $notification->id }}')"
+                    class="w-full text-left p-4 border-b border-gray-100 hover:bg-gray-50 transition
+                           {{ $notification->read_at ? 'bg-white' : 'bg-indigo-50/60' }}">
                     <div class="flex gap-3">
-                        <div
-                            class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+                        <div class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
                             <span>!</span>
                         </div>
 

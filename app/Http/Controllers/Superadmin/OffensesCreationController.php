@@ -45,6 +45,12 @@ class OffensesCreationController extends Controller
 
     public function destroy(Offense $offense)
     {
+        if ($offense->violations()->exists()) {
+            return back()->withErrors([
+                'offense' => 'Cannot delete this offense because it is already linked to recorded violations.',
+            ]);
+        }
+
         $offense->delete();
 
         return redirect()->back()->with('success', 'Violation deleted from system records.');
@@ -69,7 +75,7 @@ class OffensesCreationController extends Controller
             }
         }
 
-        
+
 
         return redirect()->route('superadmin.offenses.index')
             ->with('success', 'Violation updated successfully');

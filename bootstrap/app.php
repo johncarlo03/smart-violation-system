@@ -1,8 +1,13 @@
+
 <?php
 
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -11,62 +16,49 @@ return Application::configure(basePath: dirname(__DIR__))
         channels: __DIR__ . '/../routes/channels.php',
         health: '/up',
     )
-    // ->withExceptions(function (Exceptions $exceptions): void {
-
-    //     $exceptions->render(function (\Throwable $e, \Illuminate\Http\Request $request) {
-    //         // Do not redirect API or AJAX requests.
-    //         if ($request->expectsJson()) {
-    //             return null;
-    //         }
-
-    //         // Identify authorization-related 403 errors.
-    //         $status = match (true) {
-    //             $e instanceof \Illuminate\Auth\Access\AuthorizationException => 403,
-
-    //             $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface =>
-    //                 $e->getStatusCode(),
-
-    //             default => null,
-    //         };
-
-    //         // Only handle unauthorized access.
-    //         if ($status !== 403) {
-    //             return null;
-    //         }
-
-    //         // Let Laravel's authentication middleware handle guests.
-    //         if (!auth()->check()) {
-    //             return null;
-    //         }
-            
-    //         $dashboardRoute = 'dashboard';
-
-    //         // Use the landing page if the dashboard route does not exist.
-    //         if (!\Illuminate\Support\Facades\Route::has($dashboardRoute)) {
-    //             $dashboardRoute = \Illuminate\Support\Facades\Route::has('welcome')
-    //                 ? 'welcome'
-    //                 : 'login';
-    //         }
-
-    //         return redirect()
-    //             ->route('dashboard')
-    //             ->with(
-    //                 'access_denied',
-    //                 'You are not authorized to access this page.'
-    //             );
-    //     });
-
-    // })
-    ->withMiddleware(function (Middleware $middleware) {
-        $middleware->trustProxies(at: '*');
-    })
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'role' => \App\Http\Middleware\RoleMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
-    })->create();
 
+        $exceptions->render(function (Throwable $e, Request $request) {
 
+            if ($request->expectsJson()) {
+                return null;
+            }
+
+            $status = match (true) {
+                $e instanceof AuthorizationException => 403,
+                $e instanceof HttpExceptionInterface => $e->getStatusCode(),
+                default => null,
+            };
+
+            if ($status !== 403 || !auth()->check()) {
+                return null;
+            }
+
+            $dashboardRoute = match ((int) auth()->user()->role) {
+                3 => 'sao.dashboard',
+                default => 'dashboard',
+            };
+
+            if (!Route::has($dashboardRoute)) {
+                $dashboardRoute = Route::has('welcome')
+                    ? 'welcome'
+                    : 'login';
+            }
+
+            return redirect()
+                ->route($dashboardRoute)
+                ->with(
+                    'access_denied',
+                    'You are not authorized to access this page.'
+                );
+        });
+
+    })
+    ->create();

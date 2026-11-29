@@ -14,9 +14,10 @@ class RoleMiddleware
             return redirect('/login');
         }
 
-        $userRole = auth()->user()->role;
+        $userRole = (int) auth()->user()->role;
+        $allowedRoles = array_map('intval', $roles);
 
-        if (!in_array($userRole, $roles)) {
+        if (!in_array($userRole, $allowedRoles, true)) {
             abort(403, 'Unauthorized access');
         }
 

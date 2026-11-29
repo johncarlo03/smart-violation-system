@@ -47,7 +47,7 @@
         </main>
     </div>
     @livewireScripts
-    @if (session()->has('access_denied'))
+    {{-- @if (session()->has('access_denied'))
         <script>
             document.addEventListener('DOMContentLoaded', function () {
                 Swal.fire({
@@ -59,7 +59,7 @@
                 });
             });
         </script>
-    @endif
+    @endif --}}
 
 </body>
 

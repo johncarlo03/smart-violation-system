@@ -89,10 +89,10 @@ class Department extends Model
     public function getAcronymAttribute()
     {
         return match ($this->id) {
-            1 => 'COE',  // College of Engineering
-            2 => 'CEAS', // College of Education
-            3 => 'CME',// College of ICT
-            4 => 'COT', // College of Hospitality Management
+            1 => 'College of Engineering',  // College of Engineering
+            2 => 'College of Education, Arts, and Sciences', // College of Education
+            3 => 'College of Management and Entrepreneurship',// College of ICT
+            4 => 'College of Technology', // College of Hospitality Management
             default => 'DEPT',
         };
     }

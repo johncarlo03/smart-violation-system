@@ -13,11 +13,11 @@ new class extends Component {
     public function categoryBadge(string $category): string
     {
         return match ($category) {
-            'Academic' => 'bg-gray-100 text-gray-800 border-gray-200',
-            'Non-Academic' => 'bg-amber-50 text-amber-800 border-amber-200',
-            'Serious' => 'bg-orange-50 text-orange-800 border-orange-200',
-            'Very Serious' => 'bg-red-50 text-red-700 border-red-200',
-            default => 'bg-gray-100 text-gray-700 border-gray-200',
+            'Academic' => 'bg-indigo-100 text-indigo-800 border-indigo-300',
+            'Non-Academic' => 'bg-emerald-50 text-emerald-800 border-emerald-300',
+            'Serious' => 'bg-amber-50 text-amber-800 border-amber-300',
+            'Very Serious' => 'bg-red-50 text-red-700 border-red-300',
+            default => 'bg-gray-100 text-gray-700 border-gray-300',
         };
     }
 

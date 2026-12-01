@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use \App\Models\Violation;
 use Illuminate\Http\Request;
 
 class CSOViolationController extends Controller
@@ -10,14 +11,14 @@ class CSOViolationController extends Controller
     public function index()
     {
         // 1. Get totals for the Stat Cards
-        $totalViolations = \App\Models\Violation::count();
-        $pendingReview = \App\Models\Violation::where('status', 'pending')->count();
-        $majorIncidents = \App\Models\Violation::whereHas('offense', function ($query) {
+        $totalViolations = Violation::count();
+        $pendingReview = Violation::where('status', 'pending')->count();
+        $majorIncidents = Violation::whereHas('offense', function ($query) {
             $query->whereIn('category', ['Serious', 'Very Serious']);
         })->whereDate('created_at', today()) ->count();
 
         // 2. Get the main queue with Relationships (Eager Loading)
-        $violations = \App\Models\Violation::with(['student', 'cso', 'department', 'offense'])
+        $violations = Violation::with(['student', 'cso', 'department', 'offense'])
             ->latest()
             ->whereDate('created_at', today())
             ->paginate(10);
@@ -44,7 +45,7 @@ class CSOViolationController extends Controller
         }
 
         // 3. Save the Violation
-        \App\Models\Violation::create([
+        Violation::create([
             'student_id' => $student->id,
             'cso_id' => auth()->id(),
             'department_id' => $student->department_id,

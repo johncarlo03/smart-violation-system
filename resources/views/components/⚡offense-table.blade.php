@@ -2,13 +2,29 @@
 
 use App\Models\Offense;
 use Livewire\Component;
+use Livewire\WithPagination;
 use Livewire\Attributes\Url;
 use Livewire\Attributes\Computed;
 
 new class extends Component {
+    use WithPagination;
+
+    #[Url]
+    public $selectedCategory = 'all';
 
     #[Url]
     public $search = '';
+
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function selectCategory(string $category): void
+    {
+        $this->selectedCategory = $category;
+        $this->resetPage();
+    }
 
     public function categoryBadge(string $category): string
     {
@@ -22,11 +38,29 @@ new class extends Component {
     }
 
     #[Computed]
+    public function categoryCounts(): array
+    {
+        $counts = Offense::query()
+            ->selectRaw('category, COUNT(*) as total')
+            ->groupBy('category')
+            ->pluck('total', 'category')
+            ->map(fn ($count) => (int) $count)
+            ->all();
+
+        $counts['all'] = array_sum($counts);
+
+        return $counts;
+    }
+
+    #[Computed]
     public function offenses()
     {
         $search = trim($this->search);
 
         return Offense::with(['penalties' => fn ($q) => $q->orderBy('level')])
+            ->when($this->selectedCategory !== 'all', function ($query) {
+                $query->where('category', $this->selectedCategory);
+            })
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'ilike', "%{$search}%")
@@ -43,12 +77,63 @@ new class extends Component {
                 END ASC
             ")
             ->orderBy('name')
-            ->get();
+            ->paginate(10);
     }
 };
 ?>
 
 <div class="min-w-0">
+    {{-- Category Filter Tabs --}}
+    <div class="px-4 sm:px-6 py-3.5 border-b border-gray-100 bg-white">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+            <span class="text-[10px] font-black uppercase tracking-[0.15em] text-gray-400">
+                Filter by Category
+            </span>
+            <span wire:loading wire:target="selectCategory" class="text-[11px] font-bold text-indigo-600">
+                Filtering...
+            </span>
+        </div>
+
+        <div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none" role="tablist" aria-label="Filter offenses by category">
+            @php
+                $categories = [
+                    'all'          => 'All Categories',
+                    'Academic'     => 'Academic',
+                    'Non-Academic' => 'Non-Academic',
+                    'Serious'      => 'Serious',
+                    'Very Serious' => 'Very Serious',
+                ];
+                $counts = $this->categoryCounts;
+            @endphp
+
+            @foreach($categories as $value => $label)
+                @php
+                    $isActive = (string) $selectedCategory === (string) $value;
+                    $count = $counts[$value] ?? 0;
+                @endphp
+
+                <button type="button"
+                    role="tab"
+                    aria-selected="{{ $isActive ? 'true' : 'false' }}"
+                    wire:key="category-tab-{{ \Illuminate\Support\Str::slug($value) }}"
+                    wire:click="selectCategory('{{ $value }}')"
+                    wire:loading.attr="disabled"
+                    class="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-extrabold tracking-wide border transition-all cursor-pointer disabled:opacity-60
+                        {{ $isActive
+                            ? 'bg-[#1f2937] text-white border-[#1f2937] shadow-xs'
+                            : 'bg-gray-50/80 text-gray-600 border-gray-200/80 hover:bg-gray-100 hover:text-gray-900' }}">
+                    <span>{{ $label }}</span>
+                    <span class="px-1.5 py-0.5 rounded-md text-[10px] font-black leading-none
+                        {{ $isActive
+                            ? 'bg-white/15 text-white'
+                            : 'bg-white text-gray-500 border border-gray-200/80' }}">
+                        {{ $count }}
+                    </span>
+                </button>
+            @endforeach
+        </div>
+    </div>
+
     {{-- Search Bar --}}
     <div class="px-4 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/70">
         <input type="text"
@@ -65,10 +150,12 @@ new class extends Component {
                 $badgeClasses = $this->categoryBadge($offense->category);
             @endphp
 
-            <div class="p-4 space-y-3 hover:bg-gray-50/70 transition-colors">
+            <div wire:key="mobile-offense-{{ $offense->id }}" class="p-4 space-y-3 hover:bg-gray-50/70 transition-colors">
                 <div class="flex items-start justify-between gap-2.5">
                     <div class="min-w-0">
-                        <div class="text-[11px] font-mono font-bold text-gray-400">#{{ $loop->iteration }}</div>
+                        <div class="text-[11px] font-mono font-bold text-gray-400">
+                            #{{ $this->offenses->firstItem() + $loop->index }}
+                        </div>
                         <div class="font-bold text-sm text-gray-900 break-words mt-0.5">{{ $offense->name }}</div>
                     </div>
 
@@ -124,15 +211,17 @@ new class extends Component {
                         $badgeClasses = $this->categoryBadge($offense->category);
                     @endphp
 
-                    <tr class="hover:bg-gray-50/80 transition-colors">
-                        <td class="px-6 py-4 font-mono text-xs font-bold text-gray-400">{{ $loop->iteration }}</td>
-                        <td class="px-6 py-4 font-bold text-gray-900">{{ $offense->name }}</td>
-                        <td class="px-6 py-4">
+                    <tr wire:key="desktop-offense-{{ $offense->id }}" class="h-[64px] hover:bg-gray-50/80 transition-colors">
+                        <td class="px-6 py-3.5 font-mono text-xs font-bold text-gray-400">
+                            {{ $this->offenses->firstItem() + $loop->index }}
+                        </td>
+                        <td class="px-6 py-3.5 font-bold text-gray-900">{{ $offense->name }}</td>
+                        <td class="px-6 py-3.5">
                             <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider border {{ $badgeClasses }}">
                                 {{ $offense->category }}
                             </span>
                         </td>
-                        <td class="px-6 py-4 text-center">
+                        <td class="px-6 py-3.5 text-center">
                             <div class="inline-flex items-center justify-center gap-2">
                                 <button type="button"
                                     onclick="document.getElementById('edit-modal-{{ $offense->id }}').showModal()"
@@ -153,8 +242,8 @@ new class extends Component {
                         </td>
                     </tr>
                 @empty
-                    <tr>
-                        <td colspan="4" class="p-10 text-center text-gray-400 text-sm">
+                    <tr class="h-[640px]">
+                        <td colspan="4" class="p-10 text-center text-gray-400 text-sm align-middle">
                             @if($search)
                                 No offenses found matching "{{ $search }}".
                             @else
@@ -163,13 +252,29 @@ new class extends Component {
                         </td>
                     </tr>
                 @endforelse
+
+                {{-- Filler rows to maintain a fixed 10-row height when results > 0 and < 10 --}}
+                @if($this->offenses->isNotEmpty() && $this->offenses->count() < 10)
+                    @for($i = $this->offenses->count(); $i < 10; $i++)
+                        <tr class="h-[64px] pointer-events-none select-none" aria-hidden="true">
+                            <td colspan="4" class="px-6 py-3.5">&nbsp;</td>
+                        </tr>
+                    @endfor
+                @endif
             </tbody>
         </table>
     </div>
 
+    {{-- Pagination --}}
+    @if($this->offenses->hasPages())
+        <div class="px-4 sm:px-6 py-4 bg-gray-50/70 border-t border-gray-100 overflow-x-auto">
+            {{ $this->offenses->links() }}
+        </div>
+    @endif
+
     {{-- Edit Rule Modals --}}
     @foreach($this->offenses as $offense)
-        <dialog id="edit-modal-{{ $offense->id }}"
+        <dialog wire:key="edit-modal-{{ $offense->id }}" id="edit-modal-{{ $offense->id }}"
             class="backdrop:bg-gray-900/60 rounded-2xl p-0 w-[calc(100%-1.5rem)] max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl border border-gray-200/80 m-auto bg-white">
             <div class="px-5 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/70 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0">

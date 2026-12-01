@@ -45,8 +45,8 @@ class UsersCreationController extends Controller
             'id_number' => 'required|string|unique:users,id_number',
             'password' => 'required|confirmed|min:8',
             'role' => ['required', Rule::in(['1', '2', '3', '4', '5', '6', '7'])],
-            'department_id' => ['nullable', 'required_if:role,1,5', 'exists:departments,id'],
-            'course_id' => ['nullable', 'required_if:role,1', 'exists:courses,id'],
+            'department_id' => ['nullable', 'required_if:role,1,5,6', 'exists:departments,id'],
+            'course_id' => ['nullable', 'required_if:role,1,6', 'exists:courses,id'],
             'year_level' => ['nullable', 'required_if:role,1', Rule::in(['1', '2', '3', '4'])],
             'rfid_number' => 'nullable|string|unique:users,rfid_number',
             'profile_photo' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
@@ -112,7 +112,7 @@ class UsersCreationController extends Controller
             'role' => 'required|string',
 
             'department_id' => ['nullable', 'required_if:role,1,5,6,7', 'exists:departments,id'],
-            'course_id'     => ['nullable', 'required_if:role,1', 'exists:courses,id'],
+            'course_id'     => ['nullable', 'required_if:role,1,6', 'exists:courses,id'],
             'year_level'    => ['nullable', 'required_if:role,1', Rule::in(['1', '2', '3', '4'])],
 
             'password' => 'nullable|confirmed|min:8',

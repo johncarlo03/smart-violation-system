@@ -33,6 +33,18 @@ class ViolationController extends Controller
         };
     }
 
+    protected function safeBroadcastViolation(Violation $violation, string $office, string $action): void
+    {
+        try {
+            ViolationUpdated::dispatch($violation, $office, $action);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning("Reverb broadcast failed ({$action})", [
+                'violation_id' => $violation->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
 
     public function index()
     {
@@ -184,12 +196,7 @@ class ViolationController extends Controller
 
         $this->notifyOffice($office, $violation, 'reported');
 
-        // Broadcast real-time notification
-        ViolationUpdated::dispatch(
-            $violation,
-            $office,
-            'reported'
-        );
+        $this->safeBroadcastViolation($violation, $office, 'reported');
 
         return back()->with(
             'status',
@@ -211,12 +218,7 @@ class ViolationController extends Controller
 
             $this->notifyOffice('dean', $violation, 'forwarded');
 
-            ViolationUpdated::dispatch(
-                $violation,
-                'dean',
-                'forwarded'
-            );
-
+            $this->safeBroadcastViolation($violation, 'dean', 'forwarded');
 
             return redirect()
                 ->route('sao.violations.index')
@@ -234,11 +236,7 @@ class ViolationController extends Controller
 
             $this->notifyOffice('sao', $violation, 'forwarded');
 
-            ViolationUpdated::dispatch(
-                $violation,
-                'sao',
-                'forwarded'
-            );
+            $this->safeBroadcastViolation($violation, 'sao', 'reported');
 
             return redirect()
                 ->route('sao.violations.index')
@@ -406,7 +404,7 @@ class ViolationController extends Controller
                 'reviewed_at' => now(),
             ]);
 
-        ViolationUpdated::dispatch($violation, $office, 'updated');
+        $this->safeBroadcastViolation($violation, $office, 'updated');
 
         return back()->with(
             'success',
@@ -455,7 +453,7 @@ class ViolationController extends Controller
                 'reviewed_at' => now(),
             ]);
 
-        ViolationUpdated::dispatch($violation, $office, 'updated');
+        $this->safeBroadcastViolation($violation, $office, 'updated');
 
         return back()->with('success', 'Violation has been dismissed.');
     }
@@ -516,12 +514,20 @@ class ViolationController extends Controller
 
         // SAO receives notifications across all departments.
         $users->get()->each(function ($user) use ($violation, $action) {
-            $user->notify(
-                new ViolationAssigned(
-                    $violation,
-                    $action
-                )
-            );
+            try {
+                $user->notify(
+                    new ViolationAssigned(
+                        $violation,
+                        $action
+                    )
+                );
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Failed to send ViolationAssigned notification (Reverb/Mail may be offline).', [
+                    'user_id' => $user->id,
+                    'violation_id' => $violation->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
         });
     }
 

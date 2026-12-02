@@ -30,13 +30,13 @@
                     </x-nav-link>
 
                     @if(in_array((int) $navUser->role, [3, 6, 7], true))
-                        <x-nav-link :href="route('sao.violations.index')" :active="request()->routeIs('sao.violations.index', 'violations.manage')">
+                        <x-nav-link :href="route('ViolationManagement.violations.index')" :active="request()->routeIs('ViolationManagement.violations.index', 'violations.manage')">
                             {{ __('Violation Records') }}
                         </x-nav-link>
                     @endif
 
                     @if(in_array((int) $navUser->role, [2, 3, 5, 6, 7], true))
-                        <x-nav-link :href="route('teacher.reports.index')" :active="request()->routeIs('teacher.reports.index', 'reports.mine')">
+                        <x-nav-link :href="route('ViolationManagement.reports.index')" :active="request()->routeIs('ViolationManagement.reports.index', 'reports.mine')">
                             {{ __('My Reports') }}
                         </x-nav-link>
                     @endif
@@ -186,7 +186,7 @@
                 </a>
 
                 @if(in_array((int) $navUser->role, [3, 6, 7], true))
-                    <a href="{{ route('sao.violations.index') }}"
+                    <a href="{{ route('ViolationManagement.violations.index') }}"
                        @click="open = false"
                        class="block px-4 py-2.5 rounded-xl text-sm font-bold transition {{ request()->routeIs('sao.violations.index', 'violations.manage') ? 'bg-indigo-50/70 text-indigo-700 border-l-4 border-indigo-600' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
                         {{ __('Violation Records') }}
@@ -194,9 +194,9 @@
                 @endif
 
                 @if(in_array((int) $navUser->role, [2, 3, 5, 6, 7], true))
-                    <a href="{{ route('teacher.reports.index') }}"
+                    <a href="{{ route('ViolationManagement.reports.index') }}"
                        @click="open = false"
-                       class="block px-4 py-2.5 rounded-xl text-sm font-bold transition {{ request()->routeIs('teacher.reports.index', 'reports.mine') ? 'bg-indigo-50/70 text-indigo-700 border-l-4 border-indigo-600' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                       class="block px-4 py-2.5 rounded-xl text-sm font-bold transition {{ request()->routeIs('ViolationManagement.reports.index', 'reports.mine') ? 'bg-indigo-50/70 text-indigo-700 border-l-4 border-indigo-600' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
                         {{ __('My Reports') }}
                     </a>
                 @endif

@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="min-h-screen bg-gray-50 flex flex-col md:flex-row">
 
-        @include('layouts.superadmin-nav')
+        @include('layouts.admin-nav')
 
         <div class="flex-1 flex flex-col min-w-0">
             <main class="p-4 sm:p-6 lg:p-10">
@@ -32,7 +32,7 @@
 
                     @if($tab === 'logins')
                         <div class="min-w-0">
-                            @include('superadmin.partials.login-logs')
+                            @include('admin.partials.login-logs')
                         </div>
                     @else
                         {{-- Filters --}}

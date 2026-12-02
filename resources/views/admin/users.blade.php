@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="min-h-screen bg-gray-50 flex flex-col md:flex-row">
 
-        @include('layouts.superadmin-nav')
+        @include('layouts.admin-nav')
 
         <div class="flex-1 flex flex-col min-w-0">
             <main class="p-4 sm:p-6 lg:p-10">
@@ -80,7 +80,7 @@
                             </div>
                         </div>
 
-                        <form id="user-form" action="{{ route('superadmin.users.store') }}" method="POST" class="p-5 sm:p-6 space-y-7">
+                        <form id="user-form" action="{{ route('admin.users.store') }}" method="POST" class="p-5 sm:p-6 space-y-7">
                             @csrf
                             <div id="method-container"></div>
 
@@ -451,7 +451,7 @@
         const passwordLabel = document.getElementById('password-label');
 
         const courses = @json($courses);
-        const storeRoute = "{{ route('superadmin.users.store') }}";
+        const storeRoute = "{{ route('admin.users.store') }}";
         const mdQuery = window.matchMedia('(min-width: 768px)');
 
         function syncFormPlacement() {
@@ -578,7 +578,7 @@
             submitBtn.textContent = "Update User";
             cancelEditBtn.classList.remove('hidden');
 
-            userForm.action = `/superadmin/users/${data.id}`;
+            userForm.action = `/admin/users/${data.id}`;
             methodContainer.innerHTML = '@method("PUT")';
 
             inputName.value = data.name;
@@ -643,7 +643,7 @@
                 }
             }).then((result) => {
                 if (result.isConfirmed && deleteForm) {
-                    deleteForm.action = `/superadmin/users/${userId}`;
+                    deleteForm.action = `/admin/users/${userId}`;
                     deleteForm.submit();
                 }
             });

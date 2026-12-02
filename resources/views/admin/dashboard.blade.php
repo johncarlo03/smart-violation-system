@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="min-h-screen bg-gray-50 flex flex-col md:flex-row">
 
-        @include('layouts.superadmin-nav')
+        @include('layouts.admin-nav')
 
         {{-- Main Content Canvas Window --}}
         <div class="flex-1 flex flex-col min-w-0">
@@ -247,7 +247,7 @@
                                     Recently submitted student incidents logged across campus departments.
                                 </p>
                             </div>
-                            <a href="{{ route('superadmin.audits.index') }}"
+                            <a href="{{ route('admin.audits.index') }}"
                                class="text-xs font-black uppercase tracking-wider text-indigo-600 hover:text-indigo-800 transition shrink-0">
                                 View Full Audit &rarr;
                             </a>

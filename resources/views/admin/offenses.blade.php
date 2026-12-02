@@ -1,6 +1,6 @@
 <x-app-layout>
     <div class="min-h-screen bg-gray-50 flex flex-col md:flex-row">
-        @include('layouts.superadmin-nav')
+        @include('layouts.admin-nav')
 
         <div class="flex-1 flex flex-col min-w-0">
             <main class="p-4 sm:p-6 lg:p-10">
@@ -97,7 +97,7 @@
                 aria-label="Close modal">&times;</button>
         </div>
 
-        <form id="create-offense-form" action="{{ route('superadmin.offenses.store') }}" method="POST" class="p-5 sm:p-6 space-y-5">
+        <form id="create-offense-form" action="{{ route('admin.offenses.store') }}" method="POST" class="p-5 sm:p-6 space-y-5">
             @csrf
 
             <div class="space-y-4">

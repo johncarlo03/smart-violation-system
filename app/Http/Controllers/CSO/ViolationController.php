@@ -114,7 +114,7 @@ class ViolationController extends Controller
             ->where('status', $pendingStatus)
             ->count();
 
-        return view('sao.violations', compact(
+        return view('ViolationManagement.violations', compact(
             'totalViolations',
             'pendingReview',
             'majorIncidents'
@@ -221,7 +221,7 @@ class ViolationController extends Controller
             $this->safeBroadcastViolation($violation, 'dean', 'forwarded');
 
             return redirect()
-                ->route('sao.violations.index')
+                ->route('ViolationManagement.violations.index')
                 ->with('success', 'Violation successfully forwarded to the Dean.');
         }
 
@@ -239,7 +239,7 @@ class ViolationController extends Controller
             $this->safeBroadcastViolation($violation, 'sao', 'reported');
 
             return redirect()
-                ->route('sao.violations.index')
+                ->route('ViolationManagement.violations.index')
                 ->with('success', 'Violation successfully forwarded to the SAO.');
         }
 
@@ -288,7 +288,7 @@ class ViolationController extends Controller
         }
 
         return redirect()
-            ->route('sao.dashboard')
+            ->route('ViolationManagement.dashboard')
             ->with('access_denied', 'You are not authorized to manage this violation.');
     }
 
@@ -328,7 +328,7 @@ class ViolationController extends Controller
             ->sortByDesc('created_at')
             ->first();
 
-        return view('sao.manage', compact(
+        return view('ViolationManagement.manage', compact(
             'violation',
             'offenseNumber',
             'recommendedPenalty',

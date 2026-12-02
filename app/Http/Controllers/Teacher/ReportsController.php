@@ -62,7 +62,7 @@ class ReportsController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('teacher.reports', [
+        return view('ViolationManagement.reports', [
             'violations' => $violations,
             'counts' => $counts,
             'total' => array_sum($counts),

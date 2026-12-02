@@ -13,15 +13,15 @@ class EnsureSAO
         $role = (int) auth()->user()->role;
 
         if ($role === 4) {
-            return redirect()->route('superadmin.dashboard');
+            return redirect()->route('admin.dashboard');
         }
 
         if (in_array($role, [3, 6, 7])) {
-            return redirect()->route('sao.dashboard');
+            return redirect()->route('ViolationManagement.dashboard');
         }
 
         if (in_array($role, [2, 5])) {
-            return redirect()->route('cso.dashboard');
+            return redirect()->route('ViolationManagement.violation-reporting');
         }
 
         if ($role === 1) {

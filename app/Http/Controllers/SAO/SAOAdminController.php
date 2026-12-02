@@ -9,6 +9,6 @@ class SAOAdminController extends Controller
 {
     public function index()
     {
-        return view('sao.dashboard');
+        return view('ViolationManagement.dashboard');
     }
 }

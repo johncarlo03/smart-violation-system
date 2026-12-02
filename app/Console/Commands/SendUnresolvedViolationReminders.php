@@ -18,49 +18,70 @@ class SendUnresolvedViolationReminders extends Command
     {
         $cutoffDate = now()->subDays(7);
 
-        $candidates = Violation::with(['student', 'offense'])
-    ->whereIn('status', [
-        'pending_chairman',
-        'pending_dean',
-        'pending_sao',
-    ])
-    ->where('created_at', '<=', $cutoffDate)
-    ->whereNull('reminder_sent_at')
-    ->chunkById(20, function ($candidates) {
+        $this->info('Checking eligible violations...');
 
-        foreach ($candidates as $violation) {
+        Violation::whereIn('status', [
+            'pending_chairman',
+            'pending_dean',
+            'pending_sao',
+        ])
+            ->where('created_at', '<=', $cutoffDate)
+            ->whereNull('reminder_sent_at')
+            ->chunkById(20, function ($violations) {
 
-            $email = $violation->student?->email;
+                foreach ($violations as $violation) {
 
-            if (!$email) {
-                Log::warning('Violation reminder skipped: student email missing.', [
-                    'violation_id' => $violation->id,
-                ]);
+                    try {
 
-                continue;
-            }
+                        $violation->loadMissing(['student', 'offense']);
 
-            try {
-                Mail::to($email)->send(
-                    new UnresolvedViolationReminder($violation)
-                );
+                        $email = $violation->student?->email;
 
-                $violation->update([
-                    'reminder_sent_at' => now(),
-                ]);
+                        if (!$email) {
+                            Log::warning('Reminder skipped: missing student email.', [
+                                'violation_id' => $violation->id,
+                            ]);
 
-                $this->info("Reminder sent for violation #{$violation->id}");
+                            continue;
+                        }
 
-            } catch (\Throwable $e) {
+                        // Send the email first.
+                        Mail::to($email)->send(
+                            new UnresolvedViolationReminder($violation)
+                        );
 
-                Log::error('Violation reminder email failed.', [
-                    'violation_id' => $violation->id,
-                    'email' => $email,
-                    'error' => $e->getMessage(),
-                ]);
-            }
-        }
-    });
+                        // Immediately update the database.
+                        $updated = Violation::whereKey($violation->id)
+                            ->whereNull('reminder_sent_at')
+                            ->update([
+                                'reminder_sent_at' => now(),
+                            ]);
+
+                        if ($updated) {
+                            $this->info(
+                                "Reminder sent and recorded for violation #{$violation->id}"
+                            );
+                        } else {
+                            Log::warning('Reminder sent but timestamp was not updated.', [
+                                'violation_id' => $violation->id,
+                            ]);
+                        }
+
+                    } catch (\Throwable $e) {
+
+                        Log::error('Violation reminder processing failed.', [
+                            'violation_id' => $violation->id,
+                            'error' => $e->getMessage(),
+                        ]);
+
+                        $this->error(
+                            "Failed processing violation #{$violation->id}"
+                        );
+                    }
+                }
+            });
+
+        $this->info('Reminder processing completed.');
 
         return self::SUCCESS;
     }

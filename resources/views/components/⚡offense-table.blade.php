@@ -171,7 +171,7 @@ new class extends Component {
                         Edit
                     </button>
 
-                    <form action="{{ route('superadmin.offenses.destroy', $offense->id) }}" method="POST"
+                    <form action="{{ route('admin.offenses.destroy', $offense->id) }}" method="POST"
                         class="flex-1 delete-offense-form" data-name="{{ $offense->name }}">
                         @csrf
                         @method('DELETE')
@@ -229,7 +229,7 @@ new class extends Component {
                                     Edit
                                 </button>
 
-                                <form action="{{ route('superadmin.offenses.destroy', $offense->id) }}" method="POST"
+                                <form action="{{ route('admin.offenses.destroy', $offense->id) }}" method="POST"
                                     class="inline-block delete-offense-form" data-name="{{ $offense->name }}">
                                     @csrf
                                     @method('DELETE')
@@ -294,7 +294,7 @@ new class extends Component {
                     aria-label="Close modal">&times;</button>
             </div>
 
-            <form action="{{ route('superadmin.offenses.update', $offense->id) }}" method="POST" class="p-5 sm:p-6 space-y-5">
+            <form action="{{ route('admin.offenses.update', $offense->id) }}" method="POST" class="p-5 sm:p-6 space-y-5">
                 @csrf
                 @method('PUT')
 

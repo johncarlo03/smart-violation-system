@@ -65,7 +65,7 @@ class AuditController extends Controller
         $types = Audit::query()->select('auditable_type')->distinct()->pluck('auditable_type');
         $events = ['created', 'updated', 'deleted', 'restored'];
 
-        return view('superadmin.audits', compact('audits', 'users', 'types', 'events', 'labels'));
+        return view('admin.audits', compact('audits', 'users', 'types', 'events', 'labels'));
     }
 
     private function logins(Request $request)
@@ -95,6 +95,6 @@ class AuditController extends Controller
             ->where('created_at', '>=', now()->startOfDay())
             ->count();
 
-        return view('superadmin.audits', compact('logins', 'failedToday'));
+        return view('admin.audits', compact('logins', 'failedToday'));
     }
 }

@@ -38,7 +38,7 @@ class DashboardController extends Controller
             ->take(10)
             ->get();
 
-        return view('superadmin.dashboard', compact(
+        return view('admin.dashboard', compact(
             'totalUsers', 
             'activeCSO',
             'activeSAO',

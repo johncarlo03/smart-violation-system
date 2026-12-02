@@ -23,7 +23,7 @@ class UsersCreationController extends Controller
         $courses = Course::all()->groupBy('department_id');
         $users = User::latest()->paginate(10);
 
-        return view('superadmin.users', compact('departments', 'courses', 'users'));
+        return view('admin.users', compact('departments', 'courses', 'users'));
     }
 
     /**

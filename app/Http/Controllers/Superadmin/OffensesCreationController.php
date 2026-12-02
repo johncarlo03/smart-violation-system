@@ -22,7 +22,7 @@ class OffensesCreationController extends Controller
             ->orderBy('name', 'asc')
             ->get();
 
-        return view('superadmin.offenses', compact('offenses', 'search'));
+        return view('admin.offenses', compact('offenses', 'search'));
     }
 
     public function store(Request $request)
@@ -40,7 +40,7 @@ class OffensesCreationController extends Controller
                 'penalty_description' => $penalty['description'],
             ]);
         }
-        return redirect()->route('superadmin.offenses.index')->with('success', 'Rule created successfully!');
+        return redirect()->route('admin.offenses.index')->with('success', 'Rule created successfully!');
     }
 
     public function destroy(Offense $offense)
@@ -77,7 +77,7 @@ class OffensesCreationController extends Controller
 
 
 
-        return redirect()->route('superadmin.offenses.index')
+        return redirect()->route('admin.offenses.index')
             ->with('success', 'Violation updated successfully');
     }
 }

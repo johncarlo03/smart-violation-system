@@ -30,6 +30,7 @@ FROM php:8.3-apache-bookworm
 RUN apt-get update && apt-get install -y \
     git \
     unzip \
+    postgresql-client \
     libpq-dev \
     libpng-dev \
     libjpeg62-turbo-dev \

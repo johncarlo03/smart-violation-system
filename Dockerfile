@@ -30,7 +30,6 @@ FROM php:8.3-apache-bookworm
 RUN apt-get update && apt-get install -y \
     git \
     unzip \
-    postgresql-client-17 \
     libpq-dev \
     libpng-dev \
     libjpeg62-turbo-dev \
@@ -55,7 +54,7 @@ RUN apt-get update && apt-get install -y \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-    # Install PostgreSQL 17 client tools
+# Install PostgreSQL 17 client tools
 RUN apt-get update && apt-get install -y \
     wget \
     ca-certificates \

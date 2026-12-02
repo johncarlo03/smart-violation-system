@@ -1,5 +1,5 @@
 <?php
-
+use App\Models\Course;
 use App\Http\Controllers\ProfileController;
 
 use App\Http\Controllers\SAO\SAOAdminController;
@@ -14,37 +14,30 @@ use App\Http\Controllers\Superadmin\DashboardController;
 use App\Http\Controllers\Superadmin\UsersCreationController;
 use App\Http\Controllers\Superadmin\OffensesCreationController;
 use App\Http\Controllers\Superadmin\AuditController;
-
+use App\Http\Controllers\Superadmin\DatabaseBackupController;
 
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-// use Illuminate\Http\Request;
-// use App\Models\User;
+
 
 Route::get('/', function () {
     return view('welcome');
 })->name('welcome');
 
-// Route::get('/dashboard', function () {
-//     return view('dashboard');
-// })->middleware(['auth', 'verified'])->name('dashboard');
-
 Route::get('/violation', function () {
-    return view('cso/cso-dashboard');
-})->middleware(['auth', 'verified', 'role:2,3,5,6,7'])->name('cso.dashboard'); //add for teacher soon 
+    return view('ViolationManagement/violation-reporting');
+})->middleware(['auth', 'verified', 'role:2,3,5,6,7'])->name('violation-reporting');
 
 Route::get('/violations/dashboard', [SAOAdminController::class, 'index'])
     ->middleware(['auth', 'verified', 'role:3,6,7'])
-    ->name('sao.dashboard');
+    ->name('ViolationManagement.dashboard');
 
-Route::middleware(['auth', 'verified', 'role:4'])
-    ->prefix('superadmin')
-    ->name('superadmin.')
+Route::middleware(['auth', 'verified', 'role:4'])->prefix('admin')->name('admin.')
     ->group(function () {
-        
+
         Route::get('/dashboard', [DashboardController::class, 'index'])
             ->name('dashboard');
-        
+
         Route::get('/audits', [AuditController::class, 'index'])
             ->name('audits.index');
 
@@ -62,18 +55,19 @@ Route::middleware(['auth', 'verified', 'role:4'])
             Route::delete('{offense}', [OffensesCreationController::class, 'destroy'])->name('destroy');
             Route::put('/{id}', [OffensesCreationController::class, 'update'])->name('update');
         });
-});
+
+        Route::view('/backups', 'admin.backups')->name('backups.index');
+        Route::get('/backups/download', [DatabaseBackupController::class, 'download'])->name('backups.download');
+    });
 
 Route::get('/dashboard', function () {
-    if (Auth::user()->role == 7) return redirect()->route('sao.dashboard');
-    if (Auth::user()->role == 6) return redirect()->route('sao.dashboard');
-    if (Auth::user()->role == 5) return redirect()->route('cso.dashboard');
-    if (Auth::user()->role == 4) return redirect()->route('superadmin.dashboard');
-    if (Auth::user()->role == 3) return redirect()->route('sao.dashboard');
-    if (Auth::user()->role == 2) return redirect()->route('cso.dashboard');
-    if (Auth::user()->role == 1) return app(StudentController::class)->index();
-    
-    return abort(403, 'Unauthorized Role');
+    return match ((int) Auth::user()->role) {
+        7, 6, 3 => redirect()->route('ViolationManagement.dashboard'),
+        5, 2 => redirect()->route('ViolationManagement.violation-reporting'),
+        4 => redirect()->route('admin.dashboard'),
+        1 => app(StudentController::class)->index(),
+        default => abort(403, 'Unauthorized Role'),
+    };
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -91,23 +85,17 @@ Route::middleware(['auth', 'verified', 'role:1'])->group(function () {
 
 });
 
-Route::get('/students/search', [StudentController::class, 'search'])->name('students.search')->middleware(['auth','verified', 'role:2,3,5,6,7']);
-// Route::get('/students/search', function (Request $request) {
-//     return User::where('role', 1)
-//         ->where('name', 'like', '%' . $request->q . '%')
-//         ->limit(10)
-//         ->get(['id', 'name', 'rfid_number', 'id_number']);
-// });
+Route::get('/students/search', [StudentController::class, 'search'])->name('students.search')->middleware(['auth', 'verified', 'role:2,3,5,6,7']);
 
 Route::middleware(['auth', 'verified', 'role:2,3,5,6,7'])->group(function () {
     Route::post('/violations', [ViolationController::class, 'store'])
         ->name('violations.store');
-    
+
     Route::get('/violations/records', [ViolationController::class, 'index'])
-        ->name('sao.violations.index');
-    
+        ->name('ViolationManagement.violations.index');
+
     Route::get('/violations/reports', [ReportsController::class, 'index'])
-        ->name('teacher.reports.index');
+        ->name('ViolationManagement.reports.index');
 
     Route::get('/my-reports', [ReportsController::class, 'index'])->name('reports.mine');
 });
@@ -121,23 +109,25 @@ Route::middleware(['auth', 'verified', 'role:3,6,7'])->group(function () {
 
     Route::put('/violations/{violation:uuid}/dismiss', [ViolationController::class, 'dismiss'])
         ->name('violations.dismiss');
-        
-    Route::put('/violations/{violation:uuid}/forward', [ViolationController::class, 'forward']
-        )->name('violations.forward');
+
+    Route::put(
+        '/violations/{violation:uuid}/forward',
+        [ViolationController::class, 'forward']
+    )->name('violations.forward');
 
 });
 
 Route::get('/departments/{department}/courses', function ($departmentId) {
 
-return \App\Models\Course::where(
+    return Course::where(
         'department_id',
         $departmentId
     )->get();
 
-})->middleware(['auth','verified',]);
+})->middleware(['auth', 'verified',]);
 
 Route::middleware(['auth', 'verified', 'role:1', 'throttle:20,1'])->group(function () {
     Route::post('/chatbot/ask', [ChatbotController::class, 'ask'])->name('chatbot.ask');
 });
 
-require __DIR__.'/auth.php';
+require __DIR__ . '/auth.php';

@@ -18,6 +18,8 @@ use App\Http\Controllers\Superadmin\DatabaseBackupController;
 
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Http\Request;
 
 
 Route::get('/', function () {
@@ -128,6 +130,27 @@ Route::get('/departments/{department}/courses', function ($departmentId) {
 
 Route::middleware(['auth', 'verified', 'role:1', 'throttle:20,1'])->group(function () {
     Route::post('/chatbot/ask', [ChatbotController::class, 'ask'])->name('chatbot.ask');
+});
+
+Route::get('/internal/run-violation-reminders', function (Request $request) {
+
+    $secret = config('services.cron.secret');
+
+    abort_unless(
+        $secret && hash_equals(
+            $secret,
+            (string) $request->header('X-Cron-Secret')
+        ),
+        403
+    );
+
+    Artisan::call('violations:send-reminders');
+
+    return response()->json([
+        'success' => true,
+        'output' => Artisan::output(),
+    ]);
+
 });
 
 require __DIR__ . '/auth.php';

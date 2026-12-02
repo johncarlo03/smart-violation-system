@@ -10,3 +10,7 @@ Artisan::command('inspire', function () {
 
 Schedule::command('students:promote-year-level')
     ->yearlyOn(6, 1, '00:00');
+
+Schedule::command('violations:send-reminders')
+    ->dailyAt('08:00')
+    ->timezone('Asia/Manila');

@@ -19,25 +19,20 @@ class SendUnresolvedViolationReminders extends Command
         $cutoffDate = now()->subDays(7);
 
         $candidates = Violation::with(['student', 'offense'])
-            ->whereIn('status', [
-                'pending_chairman',
-                'pending_dean',
-                'pending_sao',
-            ])
-            ->where('created_at', '<=', $cutoffDate)
-            ->whereNull('reminder_sent_at')
-            ->get();
-
-        $this->info('Eligible violations found: ' . $candidates->count());
+    ->whereIn('status', [
+        'pending_chairman',
+        'pending_dean',
+        'pending_sao',
+    ])
+    ->where('created_at', '<=', $cutoffDate)
+    ->whereNull('reminder_sent_at')
+    ->chunkById(20, function ($candidates) {
 
         foreach ($candidates as $violation) {
+
             $email = $violation->student?->email;
 
             if (!$email) {
-                $this->warn(
-                    "No student email found for violation #{$violation->id}"
-                );
-
                 Log::warning('Violation reminder skipped: student email missing.', [
                     'violation_id' => $violation->id,
                 ]);
@@ -54,14 +49,9 @@ class SendUnresolvedViolationReminders extends Command
                     'reminder_sent_at' => now(),
                 ]);
 
-                $this->info(
-                    "Reminder sent for violation #{$violation->id} to {$email}"
-                );
+                $this->info("Reminder sent for violation #{$violation->id}");
 
             } catch (\Throwable $e) {
-                $this->error(
-                    "Failed to send reminder for violation #{$violation->id}"
-                );
 
                 Log::error('Violation reminder email failed.', [
                     'violation_id' => $violation->id,
@@ -70,6 +60,7 @@ class SendUnresolvedViolationReminders extends Command
                 ]);
             }
         }
+    });
 
         return self::SUCCESS;
     }

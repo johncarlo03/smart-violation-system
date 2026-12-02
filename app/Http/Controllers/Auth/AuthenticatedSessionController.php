@@ -24,38 +24,19 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request): RedirectResponse
     {
-        logger()->info('LOGIN DIAGNOSTIC BEFORE AUTH', [
-            'session_driver' => config('session.driver'),
-            'session_started' => $request->hasSession(),
-            'session_id' => $request->session()->getId(),
-        ]);
 
-        $request->authenticate();
-
-        logger()->info('LOGIN DIAGNOSTIC AFTER AUTH', [
-            'authenticated' => auth()->check(),
-            'user_id' => auth()->id(),
-        ]);
+        $request->authenticate(); 
 
         $request->session()->regenerate();
 
-        logger()->info('LOGIN DIAGNOSTIC AFTER REGENERATE', [
-            'session_id' => $request->session()->getId(),
-        ]);
-
         $home = match ((int) $request->user()->role) {
-            4 => '/superadmin/dashboard',
+            4 => '/admin/dashboard',
             3 => '/violations/dashboard',
             2, 5 => '/violation',
             default => route('dashboard', absolute: false),
         };
 
         $response = redirect()->to($home);
-
-        logger()->info('LOGIN REDIRECT RESPONSE', [
-            'status' => $response->getStatusCode(),
-            'location' => $response->headers->get('Location'),
-        ]);
 
         return $response;
     }

@@ -12,6 +12,5 @@ A web-based administrative tool designed for **Cebu Technological University - D
 ## Tech Stack
 - **Framework:** Laravel 12
 - **Authentication:** Laravel Breeze
-- **Database:** MySQL
+- **Database:** PostgreSQL
 - **Frontend:** Tailwind CSS / Blade
-- **Testing:** Pest PHP

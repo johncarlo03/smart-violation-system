@@ -7,36 +7,51 @@
         (count($saParts) > 1 ? substr(end($saParts), 0, 1) : substr($saParts[0] ?? 'A', 1, 1))
     );
 
-    $navItems = [
+    $navGroups = [
         [
-            'label' => __('Dashboard'),
-            'route' => 'admin.dashboard',
-            'active' => 'admin.dashboard*',
-            'icon' => 'M4 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2v-4zM14 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2v-4z',
+            'heading' => __('Overview'),
+            'items' => [
+                [
+                    'label' => __('Dashboard'),
+                    'route' => 'admin.dashboard',
+                    'active' => 'admin.dashboard*',
+                    'icon' => 'M4 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2v-4zM14 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2v-4z',
+                ],
+            ],
         ],
         [
-            'label' => __('User Governance'),
-            'route' => 'admin.users.index',
-            'active' => 'admin.users.index*',
-            'icon' => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z',
+            'heading' => __('Governance & Rules'),
+            'items' => [
+                [
+                    'label' => __('User Governance'),
+                    'route' => 'admin.users.index',
+                    'active' => 'admin.users.index*',
+                    'icon' => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z',
+                ],
+                [
+                    'label' => __('Offenses'),
+                    'route' => 'admin.offenses.index',
+                    'active' => 'admin.offenses.index*',
+                    'icon' => 'M20.618 5.984A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016zM12 9v2m0 4h.01',
+                ],
+            ],
         ],
         [
-            'label' => __('Offenses'),
-            'route' => 'admin.offenses.index',
-            'active' => 'admin.offenses.index*',
-            'icon' => 'M20.618 5.984A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016zM12 9v2m0 4h.01',
-        ],
-        [
-            'label' => __('Audit Logs'),
-            'route' => 'admin.audits.index',
-            'active' => 'admin.audits.index*',
-            'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4',
-        ],
-        [
-            'label' => __('Backup'),
-            'route' => 'admin.backups.index',
-            'active' => 'admin.backups.index*',
-            'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4',
+            'heading' => __('System & Security'),
+            'items' => [
+                [
+                    'label' => __('Audit Logs'),
+                    'route' => 'admin.audits.index',
+                    'active' => 'admin.audits.index*',
+                    'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4',
+                ],
+                [
+                    'label' => __('Backup & Restore'),
+                    'route' => 'admin.backups.index',
+                    'active' => 'admin.backups.index*',
+                    'icon' => 'M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4',
+                ],
+            ],
         ],
     ];
 @endphp
@@ -142,19 +157,23 @@
                 </button>
             </div>
 
-            {{-- Drawer Nav --}}
-            <nav class="flex-1 px-3 py-5 space-y-1 overflow-y-auto">
-                <p class="px-3 pb-2 text-[10px] font-black uppercase tracking-[0.15em] text-gray-400">
-                    System Administration
-                </p>
+            {{-- Categorized Drawer Nav --}}
+            <nav class="flex-1 px-3 py-5 space-y-5 overflow-y-auto">
+                @foreach($navGroups as $group)
+                    <div class="space-y-1">
+                        <p class="px-3 pb-1.5 text-[10px] font-black uppercase tracking-[0.15em] text-gray-400">
+                            {{ $group['heading'] }}
+                        </p>
 
-                @foreach($navItems as $item)
-                    <x-sidebar-link :route="$item['route']" :active="$item['active']" @click="mobileNavOpen = false">
-                        <svg class="w-5 h-5 text-gray-400 group-hover:text-gray-700 transition-colors shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $item['icon'] }}" />
-                        </svg>
-                        <span class="truncate">{{ $item['label'] }}</span>
-                    </x-sidebar-link>
+                        @foreach($group['items'] as $item)
+                            <x-sidebar-link :route="$item['route']" :active="$item['active']" @click="mobileNavOpen = false">
+                                <svg class="w-5 h-5 text-gray-400 group-hover:text-gray-700 transition-colors shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $item['icon'] }}" />
+                                </svg>
+                                <span class="truncate">{{ $item['label'] }}</span>
+                            </x-sidebar-link>
+                        @endforeach
+                    </div>
                 @endforeach
             </nav>
 
@@ -212,19 +231,23 @@
             </div>
         </a>
 
-        {{-- Navigation Links --}}
-        <nav class="flex-1 px-3 py-5 space-y-1 overflow-y-auto">
-            <p class="px-3 pb-2 text-[10px] font-black uppercase tracking-[0.15em] text-gray-400">
-                System Administration
-            </p>
+        {{-- Categorized Navigation Links --}}
+        <nav class="flex-1 px-3 py-5 space-y-5 overflow-y-auto">
+            @foreach($navGroups as $group)
+                <div class="space-y-1">
+                    <p class="px-3 pb-1.5 text-[10px] font-black uppercase tracking-[0.15em] text-gray-400">
+                        {{ $group['heading'] }}
+                    </p>
 
-            @foreach($navItems as $item)
-                <x-sidebar-link :route="$item['route']" :active="$item['active']">
-                    <svg class="w-5 h-5 text-gray-400 group-hover:text-gray-700 transition-colors shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $item['icon'] }}" />
-                    </svg>
-                    <span class="truncate">{{ $item['label'] }}</span>
-                </x-sidebar-link>
+                    @foreach($group['items'] as $item)
+                        <x-sidebar-link :route="$item['route']" :active="$item['active']">
+                            <svg class="w-5 h-5 text-gray-400 group-hover:text-gray-700 transition-colors shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $item['icon'] }}" />
+                            </svg>
+                            <span class="truncate">{{ $item['label'] }}</span>
+                        </x-sidebar-link>
+                    @endforeach
+                </div>
             @endforeach
         </nav>
 

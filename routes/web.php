@@ -58,8 +58,16 @@ Route::middleware(['auth', 'verified', 'role:4'])->prefix('admin')->name('admin.
             Route::put('/{id}', [OffensesCreationController::class, 'update'])->name('update');
         });
 
-        Route::view('/backups', 'admin.backups')->name('backups.index');
-        Route::get('/backups/download', [DatabaseBackupController::class, 'download'])->name('backups.download');
+        Route::get('/backups', [DatabaseBackupController::class, 'index'])
+            ->name('backups.index');
+
+        // Generate & Download .dump file
+        Route::get('/backups/download', [DatabaseBackupController::class, 'download'])
+            ->name('backups.download');
+
+        // Upload & Restore .dump file
+        Route::post('/backups/restore', [DatabaseBackupController::class, 'restore'])
+            ->name('backups.restore');
     });
 
 Route::get('/dashboard', function () {

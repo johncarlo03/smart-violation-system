@@ -97,6 +97,8 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'require'),
+            'pg_dump_path' => env('PG_DUMP_PATH', 'pg_dump'),
+            'pg_restore_path' => env('PG_RESTORE_PATH', 'pg_restore'),
         ],
 
         'sqlsrv' => [

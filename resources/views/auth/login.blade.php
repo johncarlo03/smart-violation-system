@@ -11,6 +11,8 @@
     <!-- Fonts (Consistent with layouts/app.blade.php) -->
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800,900&display=swap" rel="stylesheet" />
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer>
+    </script>
 
     <!-- Scripts & Styles -->
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
@@ -202,7 +204,12 @@
                             </button>
                         </div>
                     </div>
-
+                    <!-- Cloudflare Turnstile CAPTCHA -->
+                    <div class="flex justify-center py-2">
+                        <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}"
+                            data-theme="light">
+                        </div>
+                    </div>
                     <!-- Remember Me -->
                     <div class="pt-0.5">
                         <label

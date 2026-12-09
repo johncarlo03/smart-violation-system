@@ -105,7 +105,7 @@
         {{-- Save Button & Status --}}
         <div class="flex items-center gap-3 pt-2">
             <button type="submit"
-                class="px-5 py-2.5 rounded-xl bg-[#1f2937] hover:bg-gray-800 border-b-2 border-amber-500 text-white text-xs sm:text-sm font-semibold transition focus:outline-none active:scale-[0.99] shadow-sm">
+                class="px-5 py-2.5 rounded-xl bg-[#1f2937] hover:bg-gray-800 text-white text-xs sm:text-sm font-semibold transition focus:outline-none active:scale-[0.99] shadow-sm">
                 {{ __('Save Changes') }}
             </button>
 

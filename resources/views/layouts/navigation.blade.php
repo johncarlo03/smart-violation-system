@@ -42,6 +42,22 @@
                             {{ __('My Reports') }}
                         </x-nav-link>
                     @endif
+
+                    @if(in_array((int) $navUser->role, [3, 4], true))
+
+                        @php
+                            $enrollmentRoute = (int) $navUser->role === 4
+                                ? 'admin.eligible-students.index'
+                                : 'sao.eligible-students.index';
+                        @endphp
+
+                        <x-nav-link :href="route($enrollmentRoute)" :active="request()->routeIs('sao.eligible-students.*', 'admin.eligible-students.*')">
+
+                            {{ __('Enrollment Codes') }}
+
+                        </x-nav-link>
+
+                    @endif
                 </div>
             </div>
 
@@ -185,12 +201,23 @@
                     </a>
                 @endif
 
-                @if(in_array((int) $navUser->role, [2, 3, 5, 6, 7], true))
-                    <a href="{{ route('ViolationManagement.reports.index') }}" @click="open = false"
-                        class="block px-4 py-2.5 rounded-xl text-sm font-bold transition {{ request()->routeIs('ViolationManagement.reports.index', 'reports.mine') ? 'bg-indigo-50/70 text-indigo-700 border-l-4 border-indigo-600' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
-                        {{ __('My Reports') }}
+                @if(in_array((int) $navUser->role, [3, 4], true))
+
+                    @php
+                        $enrollmentRoute = (int) $navUser->role === 4
+                            ? 'admin.eligible-students.index'
+                            : 'sao.eligible-students.index';
+                    @endphp
+
+                    <a href="{{ route($enrollmentRoute) }}" @click="open = false"
+                        class="block px-4 py-2.5 rounded-xl text-sm font-bold transition {{ request()->routeIs('sao.eligible-students.*', 'admin.eligible-students.*') ? 'bg-indigo-50/70 text-indigo-700 border-l-4 border-indigo-600' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+
+                        {{ __('Enrollment Codes') }}
+
                     </a>
+
                 @endif
+
 
                 <a href="{{ route('profile.edit') }}" @click="open = false"
                     class="block px-4 py-2.5 rounded-xl text-sm font-bold transition {{ request()->routeIs('profile.edit') ? 'bg-indigo-50/70 text-indigo-700 border-l-4 border-indigo-600' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">

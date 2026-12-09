@@ -34,6 +34,12 @@
                     'active' => 'admin.offenses.index*',
                     'icon' => 'M20.618 5.984A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016zM12 9v2m0 4h.01',
                 ],
+                [
+                    'label' => __('Enrollment Management'),
+                    'route' => 'admin.eligible-students.index',
+                    'active' => 'admin.eligible-students.*',
+                    'icon' => 'M12 4v16m8-8H4',
+                ],
             ],
         ],
         [
@@ -56,87 +62,80 @@
     ];
 @endphp
 
-<div x-data="{ mobileNavOpen: false }"
-     x-effect="document.body.classList.toggle('overflow-hidden', mobileNavOpen)"
-     @keydown.escape.window="mobileNavOpen = false"
-     class="md:flex md:shrink-0">
+<div x-data="{ mobileNavOpen: false }" x-effect="document.body.classList.toggle('overflow-hidden', mobileNavOpen)"
+    @keydown.escape.window="mobileNavOpen = false" class="md:flex md:shrink-0">
 
     {{-- Mobile Top Bar (Visible below md) --}}
-    <div class="md:hidden bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between gap-3 sticky top-0 z-40">
+    <div
+        class="md:hidden bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between gap-3 sticky top-0 z-40">
         <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 min-w-0">
             @if($saUser->profile_photo)
-                <img src="{{ $saUser->profile_photo_url }}"
-                     alt="{{ $saUser->name }}"
-                     onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
-                     class="w-9 h-9 rounded-full object-cover border border-amber-500 shrink-0">
-                <div class="hidden w-9 h-9 rounded-full bg-[#1f2937] text-amber-400 border border-amber-500 flex items-center justify-center font-black text-xs shrink-0">
+                <img src="{{ $saUser->profile_photo_url }}" alt="{{ $saUser->name }}"
+                    onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                    class="w-9 h-9 rounded-full object-cover border border-amber-500 shrink-0">
+                <div
+                    class="hidden w-9 h-9 rounded-full bg-[#1f2937] text-amber-400 border border-amber-500 flex items-center justify-center font-black text-xs shrink-0">
                     {{ $saInitials }}
                 </div>
             @else
-                <div class="w-9 h-9 rounded-full bg-[#1f2937] text-amber-400 border border-amber-500 flex items-center justify-center font-black text-xs shrink-0">
+                <div
+                    class="w-9 h-9 rounded-full bg-[#1f2937] text-amber-400 border border-amber-500 flex items-center justify-center font-black text-xs shrink-0">
                     {{ $saInitials }}
                 </div>
             @endif
 
             <div class="min-w-0">
                 <p class="text-sm font-black text-gray-900 truncate">{{ $saUser->name }}</p>
-                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200/80">
+                <span
+                    class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200/80">
                     Admin
                 </span>
             </div>
         </a>
 
-        <button type="button"
-                @click="mobileNavOpen = !mobileNavOpen"
-                :aria-expanded="mobileNavOpen"
-                class="inline-flex items-center justify-center p-2 rounded-xl text-gray-600 hover:text-gray-900 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-500/40 transition shrink-0"
-                aria-label="Toggle navigation menu">
+        <button type="button" @click="mobileNavOpen = !mobileNavOpen" :aria-expanded="mobileNavOpen"
+            class="inline-flex items-center justify-center p-2 rounded-xl text-gray-600 hover:text-gray-900 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-500/40 transition shrink-0"
+            aria-label="Toggle navigation menu">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path x-show="!mobileNavOpen" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M4 6h16M4 12h16M4 18h16" />
+                    d="M4 6h16M4 12h16M4 18h16" />
                 <path x-show="mobileNavOpen" x-cloak stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M6 18L18 6M6 6l12 12" />
+                    d="M6 18L18 6M6 6l12 12" />
             </svg>
         </button>
     </div>
 
     {{-- Mobile Off-Canvas Drawer (Visible below md) --}}
     <div class="md:hidden">
-        <div x-show="mobileNavOpen"
-             x-cloak
-             x-transition:enter="transition-opacity ease-linear duration-200"
-             x-transition:enter-start="opacity-0"
-             x-transition:enter-end="opacity-100"
-             x-transition:leave="transition-opacity ease-linear duration-200"
-             x-transition:leave-start="opacity-100"
-             x-transition:leave-end="opacity-0"
-             class="fixed inset-0 bg-gray-900/60 backdrop-blur-xs z-50"
-             @click="mobileNavOpen = false">
+        <div x-show="mobileNavOpen" x-cloak x-transition:enter="transition-opacity ease-linear duration-200"
+            x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+            x-transition:leave="transition-opacity ease-linear duration-200" x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0" class="fixed inset-0 bg-gray-900/60 backdrop-blur-xs z-50"
+            @click="mobileNavOpen = false">
         </div>
 
-        <aside x-show="mobileNavOpen"
-               x-cloak
-               x-transition:enter="transition ease-out duration-250 transform"
-               x-transition:enter-start="-translate-x-full"
-               x-transition:enter-end="translate-x-0"
-               x-transition:leave="transition ease-in duration-200 transform"
-               x-transition:leave-start="translate-x-0"
-               x-transition:leave-end="-translate-x-full"
-               class="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-white shadow-2xl z-[60] flex flex-col">
+        <aside x-show="mobileNavOpen" x-cloak x-transition:enter="transition ease-out duration-250 transform"
+            x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0"
+            x-transition:leave="transition ease-in duration-200 transform" x-transition:leave-start="translate-x-0"
+            x-transition:leave-end="-translate-x-full"
+            class="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-white shadow-2xl z-[60] flex flex-col">
 
             {{-- Drawer Header --}}
-            <div class="p-4 bg-[#1f2937] text-white flex items-center justify-between gap-2 border-b-2 border-amber-500 shrink-0">
-                <a href="{{ route('profile.edit') }}" @click="mobileNavOpen = false" class="flex items-center gap-3 min-w-0">
+            <div
+                class="p-4 bg-[#1f2937] text-white flex items-center justify-between gap-2 border-b-2 border-amber-500 shrink-0">
+                <a href="{{ route('profile.edit') }}" @click="mobileNavOpen = false"
+                    class="flex items-center gap-3 min-w-0">
                     @if($saUser->profile_photo)
-                        <img src="{{ $saUser->profile_photo_url }}"
-                             alt="{{ $saUser->name }}"
-                             onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
-                             class="w-10 h-10 rounded-full object-cover border-2 border-amber-400 shrink-0">
-                        <div class="hidden w-10 h-10 rounded-full bg-gray-800 text-amber-400 border-2 border-amber-400 flex items-center justify-center font-black text-xs shrink-0">
+                        <img src="{{ $saUser->profile_photo_url }}" alt="{{ $saUser->name }}"
+                            onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                            class="w-10 h-10 rounded-full object-cover border-2 border-amber-400 shrink-0">
+                        <div
+                            class="hidden w-10 h-10 rounded-full bg-gray-800 text-amber-400 border-2 border-amber-400 flex items-center justify-center font-black text-xs shrink-0">
                             {{ $saInitials }}
                         </div>
                     @else
-                        <div class="w-10 h-10 rounded-full bg-gray-800 text-amber-400 border-2 border-amber-400 flex items-center justify-center font-black text-xs shrink-0">
+                        <div
+                            class="w-10 h-10 rounded-full bg-gray-800 text-amber-400 border-2 border-amber-400 flex items-center justify-center font-black text-xs shrink-0">
                             {{ $saInitials }}
                         </div>
                     @endif
@@ -147,12 +146,12 @@
                     </div>
                 </a>
 
-                <button type="button"
-                        @click="mobileNavOpen = false"
-                        class="p-1.5 rounded-lg text-gray-300 hover:text-white hover:bg-gray-700 transition shrink-0"
-                        aria-label="Close navigation menu">
+                <button type="button" @click="mobileNavOpen = false"
+                    class="p-1.5 rounded-lg text-gray-300 hover:text-white hover:bg-gray-700 transition shrink-0"
+                    aria-label="Close navigation menu">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                            d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
             </div>
@@ -167,8 +166,10 @@
 
                         @foreach($group['items'] as $item)
                             <x-sidebar-link :route="$item['route']" :active="$item['active']" @click="mobileNavOpen = false">
-                                <svg class="w-5 h-5 text-gray-400 group-hover:text-gray-700 transition-colors shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $item['icon'] }}" />
+                                <svg class="w-5 h-5 text-gray-400 group-hover:text-gray-700 transition-colors shrink-0"
+                                    fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="{{ $item['icon'] }}" />
                                 </svg>
                                 <span class="truncate">{{ $item['label'] }}</span>
                             </x-sidebar-link>
@@ -195,36 +196,41 @@
     </div>
 
     {{-- Desktop Sidebar (Visible md and up) --}}
-    <aside class="w-64 md:h-screen md:sticky md:top-0 bg-white border-r border-gray-200/80 shadow-xs hidden md:flex flex-col shrink-0">
+    <aside
+        class="w-64 md:h-screen md:sticky md:top-0 bg-white border-r border-gray-200/80 shadow-xs hidden md:flex flex-col shrink-0">
         {{-- Profile Link --}}
         <a href="{{ route('profile.edit') }}"
-           class="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-3 hover:bg-gray-50/80 transition duration-200 group shrink-0">
+            class="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-3 hover:bg-gray-50/80 transition duration-200 group shrink-0">
             <div class="flex items-center gap-3 min-w-0">
                 @if($saUser->profile_photo)
-                    <img src="{{ $saUser->profile_photo_url }}"
-                         alt="{{ $saUser->name }}"
-                         onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
-                         class="w-10 h-10 rounded-full object-cover border-2 border-amber-500 shadow-xs group-hover:scale-105 transition duration-200 shrink-0">
-                    <div class="hidden w-10 h-10 rounded-full bg-[#1f2937] text-amber-400 border-2 border-amber-500 flex items-center justify-center font-black text-xs shadow-xs group-hover:scale-105 transition duration-200 shrink-0">
+                    <img src="{{ $saUser->profile_photo_url }}" alt="{{ $saUser->name }}"
+                        onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                        class="w-10 h-10 rounded-full object-cover border-2 border-amber-500 shadow-xs group-hover:scale-105 transition duration-200 shrink-0">
+                    <div
+                        class="hidden w-10 h-10 rounded-full bg-[#1f2937] text-amber-400 border-2 border-amber-500 flex items-center justify-center font-black text-xs shadow-xs group-hover:scale-105 transition duration-200 shrink-0">
                         {{ $saInitials }}
                     </div>
                 @else
-                    <div class="w-10 h-10 rounded-full bg-[#1f2937] text-amber-400 border-2 border-amber-500 flex items-center justify-center font-black text-xs shadow-xs group-hover:scale-105 transition duration-200 shrink-0">
+                    <div
+                        class="w-10 h-10 rounded-full bg-[#1f2937] text-amber-400 border-2 border-amber-500 flex items-center justify-center font-black text-xs shadow-xs group-hover:scale-105 transition duration-200 shrink-0">
                         {{ $saInitials }}
                     </div>
                 @endif
 
                 <div class="min-w-0">
-                    <h1 class="text-sm font-black text-gray-800 tracking-tight truncate group-hover:text-gray-950 transition duration-200">
+                    <h1
+                        class="text-sm font-black text-gray-800 tracking-tight truncate group-hover:text-gray-950 transition duration-200">
                         {{ $saUser->name }}
                     </h1>
-                    <span class="inline-flex items-center px-1.5 py-0.5 mt-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200/80">
+                    <span
+                        class="inline-flex items-center px-1.5 py-0.5 mt-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200/80">
                         Admin
                     </span>
                 </div>
             </div>
 
-            <div class="text-gray-300 group-hover:text-gray-600 group-hover:translate-x-0.5 transition duration-200 shrink-0">
+            <div
+                class="text-gray-300 group-hover:text-gray-600 group-hover:translate-x-0.5 transition duration-200 shrink-0">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
                 </svg>
@@ -241,7 +247,8 @@
 
                     @foreach($group['items'] as $item)
                         <x-sidebar-link :route="$item['route']" :active="$item['active']">
-                            <svg class="w-5 h-5 text-gray-400 group-hover:text-gray-700 transition-colors shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-5 h-5 text-gray-400 group-hover:text-gray-700 transition-colors shrink-0" fill="none"
+                                stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $item['icon'] }}" />
                             </svg>
                             <span class="truncate">{{ $item['label'] }}</span>

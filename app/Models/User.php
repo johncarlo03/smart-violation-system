@@ -10,6 +10,8 @@ use OwenIt\Auditing\Contracts\Auditable;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Notifications\CustomVerifyEmail;
 use App\Notifications\CustomResetPassword;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Support\Str;
 
 
 class User extends Authenticatable implements Auditable, MustVerifyEmail
@@ -37,7 +39,12 @@ class User extends Authenticatable implements Auditable, MustVerifyEmail
         'department_id',
     ];
 
-    // app/Models/User.php
+    protected function name(): Attribute
+    {
+        return Attribute::make(
+            get: fn($value) => Str::title($value ?? '')
+        );
+    }
 
     public function department()
     {
@@ -84,6 +91,8 @@ class User extends Authenticatable implements Auditable, MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'google2fa_secret' => 'encrypted',
+            'google2fa_enabled' => 'boolean',
         ];
     }
 

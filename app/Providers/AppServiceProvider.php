@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Event;
 use App\Listeners\LogAuthActivity;
 use Illuminate\Support\Facades\View;
 use App\Models\{Course, Department};
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -47,6 +48,15 @@ class AppServiceProvider extends ServiceProvider
                 'departments' => Department::orderBy('name')->get(['id', 'name']),
                 'courses' => Course::orderBy('name')->get(['id', 'name', 'department_id'])->groupBy('department_id'),
             ]);
+        });
+
+        Password::defaults(function () {
+            return Password::min(8)
+                ->letters()
+                ->mixedCase()
+                ->numbers()
+                ->symbols()
+                ->uncompromised(); // Optional: checks HaveIBeenPwned API in production
         });
     }
 }

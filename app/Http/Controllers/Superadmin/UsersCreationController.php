@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use App\Models\User;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 
 class UsersCreationController extends Controller
@@ -43,7 +44,7 @@ class UsersCreationController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'id_number' => 'required|string|unique:users,id_number',
-            'password' => 'required|confirmed|min:8',
+            'password' => ['required', 'confirmed', Password::defaults()],
             'role' => ['required', Rule::in(['1', '2', '3', '4', '5', '6', '7'])],
             'department_id' => ['nullable', 'required_if:role,1,5,6', 'exists:departments,id'],
             'course_id' => ['nullable', 'required_if:role,1,6', 'exists:courses,id'],
@@ -70,25 +71,6 @@ class UsersCreationController extends Controller
         return redirect()->back()->with('success', 'User Registered Successfully.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, $id)
     {
         $user = User::findOrFail($id);
@@ -115,7 +97,7 @@ class UsersCreationController extends Controller
             'course_id'     => ['nullable', 'required_if:role,1,6', 'exists:courses,id'],
             'year_level'    => ['nullable', 'required_if:role,1', Rule::in(['1', '2', '3', '4'])],
 
-            'password' => 'nullable|confirmed|min:8',
+            'password' => ['nullable', 'confirmed', Password::defaults()],
         ]);
 
         $user->name = $validated['name'];

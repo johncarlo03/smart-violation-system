@@ -38,7 +38,7 @@
                     </p>
                 </div>
 
-                <a href="{{ route('sao.violations.index') }}"
+                <a href="{{ route('ViolationManagement.violations.index') }}"
                     class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-gray-300 bg-white hover:bg-gray-100 text-gray-700 text-xs font-bold uppercase tracking-wider shadow-xs transition shrink-0">
                     <span>&larr; Back to Queue</span>
                 </a>

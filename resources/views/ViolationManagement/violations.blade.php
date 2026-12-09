@@ -14,7 +14,7 @@
                 </div>
 
                 @if (in_array((int) auth()->user()->role, [2, 3, 5, 6, 7], true))
-                    <a href="{{ route('violation-reporting') }}"
+                    <a href="{{ route('ViolationManagement.violation-reporting') }}"
                         class="w-full sm:w-auto inline-flex justify-center items-center gap-2 px-4 py-2.5 bg-[#1f2937] hover:bg-gray-800 rounded-xl text-xs font-black text-white uppercase tracking-wider shadow-xs transition shrink-0">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />

@@ -54,6 +54,15 @@ RUN apt-get update && apt-get install -y \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
+    # Allow up to 200MB backup ZIP uploads and 5-minute restore execution on Render
+RUN { \
+    echo "upload_max_filesize = 200M"; \
+    echo "post_max_size = 200M"; \
+    echo "memory_limit = 512M"; \
+    echo "max_execution_time = 300"; \
+    echo "max_input_time = 300"; \
+} > /usr/local/etc/php/conf.d/uploads.ini
+
 # Install PostgreSQL 17 client tools
 RUN apt-get update && apt-get install -y \
     wget \

@@ -15,6 +15,8 @@ use App\Http\Controllers\Superadmin\UsersCreationController;
 use App\Http\Controllers\Superadmin\OffensesCreationController;
 use App\Http\Controllers\Superadmin\AuditController;
 use App\Http\Controllers\Superadmin\DatabaseBackupController;
+use App\Http\Controllers\Auth\AdminTwoFactorController;
+use App\Http\Middleware\EnsureAdminTwoFactorIsVerified;
 
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -28,13 +30,47 @@ Route::get('/', function () {
 
 Route::get('/violation', function () {
     return view('ViolationManagement/violation-reporting');
-})->middleware(['auth', 'verified', 'role:2,3,5,6,7'])->name('violation-reporting');
+})->middleware(['auth', 'verified', 'role:2,3,5,6,7'])->name('ViolationManagement.violation-reporting');
 
 Route::get('/violations/dashboard', [SAOAdminController::class, 'index'])
     ->middleware(['auth', 'verified', 'role:3,6,7'])
     ->name('ViolationManagement.dashboard');
 
-Route::middleware(['auth', 'verified', 'role:4'])->prefix('admin')->name('admin.')
+// Admin Google Authenticator routes
+Route::middleware(['auth', 'verified', 'role:4'])
+    ->prefix('admin/two-factor')
+    ->name('admin.2fa.')
+    ->group(function () {
+
+        Route::get('/setup', [
+            AdminTwoFactorController::class,
+            'setup'
+        ])->name('setup');
+
+        Route::post('/enable', [
+            AdminTwoFactorController::class,
+            'enable'
+        ])->middleware('throttle:5,1')->name('enable');
+
+        Route::get('/challenge', [
+            AdminTwoFactorController::class,
+            'challenge'
+        ])->name('challenge');
+
+        Route::post('/verify', [
+            AdminTwoFactorController::class,
+            'verify'
+        ])->middleware('throttle:5,1')->name('verify');
+    });
+
+Route::middleware([
+    'auth',
+    'verified',
+    'role:4',
+    EnsureAdminTwoFactorIsVerified::class,
+])
+    ->prefix('admin')
+    ->name('admin.')
     ->group(function () {
 
         Route::get('/dashboard', [DashboardController::class, 'index'])
@@ -80,7 +116,7 @@ Route::get('/dashboard', function () {
     };
 })->middleware(['auth', 'verified'])->name('dashboard');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', EnsureAdminTwoFactorIsVerified::class,])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

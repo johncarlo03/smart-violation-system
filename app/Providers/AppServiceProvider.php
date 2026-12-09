@@ -37,7 +37,7 @@ class AppServiceProvider extends ServiceProvider
             $user = Auth::user();
 
             return match ($user?->role) {
-                3 => route('sao.dashboard'),
+                3 => route('ViolationManagement.dashboard'),
                 2 => route('cso.dashboard'),
                 default => route('dashboard'),
             };

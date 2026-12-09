@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Superadmin;
+namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Department;
@@ -94,8 +94,8 @@ class UsersCreationController extends Controller
             'role' => 'required|string',
 
             'department_id' => ['nullable', 'required_if:role,1,5,6,7', 'exists:departments,id'],
-            'course_id'     => ['nullable', 'required_if:role,1,6', 'exists:courses,id'],
-            'year_level'    => ['nullable', 'required_if:role,1', Rule::in(['1', '2', '3', '4'])],
+            'course_id' => ['nullable', 'required_if:role,1,6', 'exists:courses,id'],
+            'year_level' => ['nullable', 'required_if:role,1', Rule::in(['1', '2', '3', '4'])],
 
             'password' => ['nullable', 'confirmed', Password::defaults()],
         ]);
@@ -134,5 +134,15 @@ class UsersCreationController extends Controller
         $user->delete();
 
         return redirect()->back()->with('success', 'User deleted from system records.');
+    }
+
+    public function resetTwoFactor(User $user)
+    {
+        $user->forceFill([
+            'google2fa_secret' => null,
+            'google2fa_enabled' => false,
+        ])->save();
+
+        return back()->with('success', "Two-factor authentication has been reset for {$user->name}. They will be prompted to set it up again on next login.");
     }
 }

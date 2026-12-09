@@ -72,7 +72,7 @@ class AdminTwoFactorController extends Controller
         $request->session()->regenerate();
         $request->session()->put('admin_2fa_passed', true);
 
-        return redirect()->route('admin.dashboard')
+        return redirect()->route('dashboard')
             ->with('success', 'Two-factor authentication enabled.');
     }
 
@@ -112,7 +112,7 @@ class AdminTwoFactorController extends Controller
         $request->session()->put('admin_2fa_passed', true);
 
         return redirect()->intended(
-            route('admin.dashboard')
+            route('dashboard')
         );
     }
 }

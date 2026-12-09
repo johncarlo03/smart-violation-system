@@ -1,8 +1,10 @@
 <?php
+
 use App\Models\Course;
 use App\Http\Controllers\ProfileController;
 
 use App\Http\Controllers\SAO\SAOAdminController;
+use App\Http\Controllers\SAO\EnrollmentCodeController;
 use App\Http\Controllers\Teacher\ReportsController;
 use App\Http\Controllers\CSO\ViolationController;
 
@@ -10,11 +12,11 @@ use App\Http\Controllers\Student\ChatbotController;
 use App\Http\Controllers\Student\StudentController;
 use App\Http\Controllers\Student\AppealController;
 
-use App\Http\Controllers\Superadmin\DashboardController;
-use App\Http\Controllers\Superadmin\UsersCreationController;
-use App\Http\Controllers\Superadmin\OffensesCreationController;
-use App\Http\Controllers\Superadmin\AuditController;
-use App\Http\Controllers\Superadmin\DatabaseBackupController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\UsersCreationController;
+use App\Http\Controllers\Admin\OffensesCreationController;
+use App\Http\Controllers\Admin\AuditController;
+use App\Http\Controllers\Admin\DatabaseBackupController;
 use App\Http\Controllers\Auth\AdminTwoFactorController;
 use App\Http\Middleware\EnsureAdminTwoFactorIsVerified;
 
@@ -30,15 +32,16 @@ Route::get('/', function () {
 
 Route::get('/violation', function () {
     return view('ViolationManagement/violation-reporting');
-})->middleware(['auth', 'verified', 'role:2,3,5,6,7'])->name('ViolationManagement.violation-reporting');
+})->middleware(['auth', 'verified', 'role:2,3,5,6,7', EnsureAdminTwoFactorIsVerified::class])
+    ->name('ViolationManagement.violation-reporting');
 
 Route::get('/violations/dashboard', [SAOAdminController::class, 'index'])
-    ->middleware(['auth', 'verified', 'role:3,6,7'])
+    ->middleware(['auth', 'verified', 'role:3,6,7', EnsureAdminTwoFactorIsVerified::class])
     ->name('ViolationManagement.dashboard');
 
-// Admin Google Authenticator routes
-Route::middleware(['auth', 'verified', 'role:4'])
-    ->prefix('admin/two-factor')
+// Two-Factor Authentication routes (Roles 3, 4, 6, 7)
+Route::middleware(['auth', 'verified', 'role:3,4,6,7'])
+    ->prefix('two-factor')
     ->name('admin.2fa.')
     ->group(function () {
 
@@ -63,12 +66,7 @@ Route::middleware(['auth', 'verified', 'role:4'])
         ])->middleware('throttle:5,1')->name('verify');
     });
 
-Route::middleware([
-    'auth',
-    'verified',
-    'role:4',
-    EnsureAdminTwoFactorIsVerified::class,
-])
+Route::middleware(['auth', 'verified', 'role:4', EnsureAdminTwoFactorIsVerified::class])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
@@ -85,6 +83,8 @@ Route::middleware([
             Route::post('/', [UsersCreationController::class, 'store'])->name('store');
             Route::delete('/{user}', [UsersCreationController::class, 'destroy'])->name('destroy');
             Route::put('/{id}', [UsersCreationController::class, 'update'])->name('update');
+            Route::post('/{user}/reset-2fa', [UsersCreationController::class, 'resetTwoFactor'])
+                ->name('users.reset-2fa');
         });
 
         Route::prefix('offenses')->name('offenses.')->group(function () {
@@ -104,6 +104,16 @@ Route::middleware([
         // Upload & Restore .dump file
         Route::post('/backups/restore', [DatabaseBackupController::class, 'restore'])
             ->name('backups.restore');
+
+        // Enrollment Code Management
+        Route::prefix('eligible-students')->name('eligible-students.')->group(function () {
+            Route::get('/', [EnrollmentCodeController::class, 'index'])->name('index');
+
+            Route::post('/{eligibleStudent}/generate-code', [EnrollmentCodeController::class, 'generate'])->name('generate');
+        });
+
+        Route::post('/eligible-students/import', [EnrollmentCodeController::class, 'import'])
+            ->name('eligible-students.import');
     });
 
 Route::get('/dashboard', function () {
@@ -116,7 +126,7 @@ Route::get('/dashboard', function () {
     };
 })->middleware(['auth', 'verified'])->name('dashboard');
 
-Route::middleware(['auth', 'verified', EnsureAdminTwoFactorIsVerified::class,])->group(function () {
+Route::middleware(['auth', 'verified', EnsureAdminTwoFactorIsVerified::class])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
@@ -131,9 +141,11 @@ Route::middleware(['auth', 'verified', 'role:1'])->group(function () {
 
 });
 
-Route::get('/students/search', [StudentController::class, 'search'])->name('students.search')->middleware(['auth', 'verified', 'role:2,3,5,6,7']);
+Route::get('/students/search', [StudentController::class, 'search'])
+    ->name('students.search')
+    ->middleware(['auth', 'verified', 'role:2,3,5,6,7', EnsureAdminTwoFactorIsVerified::class]);
 
-Route::middleware(['auth', 'verified', 'role:2,3,5,6,7'])->group(function () {
+Route::middleware(['auth', 'verified', 'role:2,3,5,6,7', EnsureAdminTwoFactorIsVerified::class])->group(function () {
     Route::post('/violations', [ViolationController::class, 'store'])
         ->name('violations.store');
 
@@ -146,7 +158,7 @@ Route::middleware(['auth', 'verified', 'role:2,3,5,6,7'])->group(function () {
     Route::get('/my-reports', [ReportsController::class, 'index'])->name('reports.mine');
 });
 
-Route::middleware(['auth', 'verified', 'role:3,6,7'])->group(function () {
+Route::middleware(['auth', 'verified', 'role:3,6,7', EnsureAdminTwoFactorIsVerified::class])->group(function () {
     Route::get('/violations/{violation:uuid}/manage', [ViolationController::class, 'manage'])
         ->name('violations.manage');
 
@@ -163,6 +175,27 @@ Route::middleware(['auth', 'verified', 'role:3,6,7'])->group(function () {
 
 });
 
+// SAO Enrollment Code Management
+Route::middleware(['auth', 'verified', 'role:3', EnsureAdminTwoFactorIsVerified::class])
+    ->prefix('sao/eligible-students')
+    ->name('sao.eligible-students.')
+    ->group(function () {
+
+        Route::get('/', [
+            EnrollmentCodeController::class,
+            'index'
+        ])->name('index');
+
+        Route::post('/{eligibleStudent}/generate-code', [
+            EnrollmentCodeController::class,
+            'generate'
+        ])->name('generate');
+
+        Route::post('/import', [EnrollmentCodeController::class, 'import'])
+            ->name('import');
+
+    });
+
 Route::get('/departments/{department}/courses', function ($departmentId) {
 
     return Course::where(
@@ -170,7 +203,7 @@ Route::get('/departments/{department}/courses', function ($departmentId) {
         $departmentId
     )->get();
 
-})->middleware(['auth', 'verified',]);
+})->middleware(['auth', 'verified']);
 
 Route::middleware(['auth', 'verified', 'role:1', 'throttle:20,1'])->group(function () {
     Route::post('/chatbot/ask', [ChatbotController::class, 'ask'])->name('chatbot.ask');

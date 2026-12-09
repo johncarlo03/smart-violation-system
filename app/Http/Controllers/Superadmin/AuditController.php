@@ -19,40 +19,40 @@ class AuditController extends Controller
 
         $request->validate([
             'event' => 'nullable|in:created,updated,deleted,restored',
-            'from'  => 'nullable|date',
-            'to'    => 'nullable|date',
+            'from' => 'nullable|date',
+            'to' => 'nullable|date',
         ]);
 
         $audits = Audit::with([
-                'user',
-                'auditable' => fn (MorphTo $morph) => $morph->morphWith([
-                    Violation::class => ['student', 'offense'],
-                ]),
-            ])
-            ->when($request->filled('event'), fn ($q) => $q->where('event', $request->event))
-            ->when($request->filled('type'), fn ($q) => $q->where('auditable_type', $request->type))
-            ->when($request->filled('user'), fn ($q) => $q->where('user_id', $request->user))
-            ->when($request->filled('from'), fn ($q) => $q->whereDate('created_at', '>=', $request->from))
-            ->when($request->filled('to'), fn ($q) => $q->whereDate('created_at', '<=', $request->to))
+            'user',
+            'auditable' => fn(MorphTo $morph) => $morph->morphWith([
+                Violation::class => ['student', 'offense'],
+            ]),
+        ])
+            ->when($request->filled('event'), fn($q) => $q->where('event', $request->event))
+            ->when($request->filled('type'), fn($q) => $q->where('auditable_type', $request->type))
+            ->when($request->filled('user'), fn($q) => $q->where('user_id', $request->user))
+            ->when($request->filled('from'), fn($q) => $q->whereDate('created_at', '>=', $request->from))
+            ->when($request->filled('to'), fn($q) => $q->whereDate('created_at', '<=', $request->to))
             ->latest()->latest('id')
             ->paginate(25)
             ->withQueryString();
 
         // field => [model, column to show] — adjust to match your models
         $lookups = [
-            'student_id'    => [User::class, 'name'],
-            'cso_id'        => [User::class, 'name'],
-            'reviewed_by'   => [User::class, 'name'],
+            'student_id' => [User::class, 'name'],
+            'cso_id' => [User::class, 'name'],
+            'reviewed_by' => [User::class, 'name'],
             'department_id' => [Department::class, 'name'],
-            'course_id'     => [Course::class, 'name'],
-            'offense_id'    => [Offense::class, 'name'],
-            'penalty_id'    => [OffensePenalty::class, 'penalty_description'],
+            'course_id' => [Course::class, 'name'],
+            'offense_id' => [Offense::class, 'name'],
+            'penalty_id' => [OffensePenalty::class, 'penalty_description'],
         ];
 
         $labels = [];
         foreach ($lookups as $field => [$model, $column]) {
             $ids = $audits->getCollection()
-                ->flatMap(fn ($a) => [$a->old_values[$field] ?? null, $a->new_values[$field] ?? null])
+                ->flatMap(fn($a) => [$a->old_values[$field] ?? null, $a->new_values[$field] ?? null])
                 ->filter()->unique();
 
             if ($ids->isNotEmpty()) {
@@ -63,7 +63,7 @@ class AuditController extends Controller
         $users = User::whereIn('id', Audit::query()->whereNotNull('user_id')->select('user_id'))
             ->orderBy('name')->get(['id', 'name']);
         $types = Audit::query()->select('auditable_type')->distinct()->pluck('auditable_type');
-        $events = ['created', 'updated', 'deleted', 'restored'];
+        $events = ['created', 'updated', 'deleted', 'restored', 'backup_created'];
 
         return view('admin.audits', compact('audits', 'users', 'types', 'events', 'labels'));
     }
@@ -71,22 +71,21 @@ class AuditController extends Controller
     private function logins(Request $request)
     {
         $request->validate([
-            'event' => 'nullable|in:login,logout,failed',
-            'from'  => 'nullable|date',
-            'to'    => 'nullable|date',
-            'q'     => 'nullable|string|max:100',
+            'event' => 'nullable|in:created,updated,deleted,restored,backup_created',
+            'from' => 'nullable|date',
+            'to' => 'nullable|date',
         ]);
 
         $search = $request->q;
 
         $logins = LoginLog::with('user')
-            ->when($request->filled('event'), fn ($q) => $q->where('event', $request->event))
-            ->when($request->boolean('privileged'), fn ($q) => $q->whereIn('role', [3, 4]))
-            ->when($search, fn ($q) => $q->where(fn ($w) => $w
+            ->when($request->filled('event'), fn($q) => $q->where('event', $request->event))
+            ->when($request->boolean('privileged'), fn($q) => $q->whereIn('role', [3, 4]))
+            ->when($search, fn($q) => $q->where(fn($w) => $w
                 ->where('email', 'like', "%{$search}%")
                 ->orWhere('ip_address', 'like', "%{$search}%")))
-            ->when($request->filled('from'), fn ($q) => $q->whereDate('created_at', '>=', $request->from))
-            ->when($request->filled('to'), fn ($q) => $q->whereDate('created_at', '<=', $request->to))
+            ->when($request->filled('from'), fn($q) => $q->whereDate('created_at', '>=', $request->from))
+            ->when($request->filled('to'), fn($q) => $q->whereDate('created_at', '<=', $request->to))
             ->latest()->latest('id')
             ->paginate(25)
             ->withQueryString();

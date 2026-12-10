@@ -29,39 +29,39 @@ class RegisteredUserController extends Controller
     }
 
     public function preview(Request $request): JsonResponse
-{
-    $validated = $request->validate([
-        'id_number' => ['required', 'string'],
-        'claim_code' => ['required', 'string', 'size:10'],
-    ]);
+    {
+        $validated = $request->validate([
+            'id_number' => ['required', 'string'],
+            'claim_code' => ['required', 'string', 'size:10'],
+        ]);
 
-    $student = EligibleStudent::with(['department', 'course'])
-        ->where('student_id', $validated['id_number'])
-        ->first();
+        $student = EligibleStudent::with(['department', 'course'])
+            ->where('student_id', $validated['id_number'])
+            ->first();
 
-    if (
-        !$student ||
-        $student->claimed_at !== null ||
-        !$student->claim_code_expires_at ||
-        $student->claim_code_expires_at->isPast() ||
-        !Hash::check(
-            strtoupper(trim($validated['claim_code'])),
-            $student->claim_code_hash
-        )
-    ) {
+        if (
+            !$student ||
+            $student->claimed_at !== null ||
+            !$student->claim_code_expires_at ||
+            $student->claim_code_expires_at->isPast() ||
+            !Hash::check(
+                strtoupper(trim($validated['claim_code'])),
+                $student->claim_code_hash
+            )
+        ) {
+            return response()->json([
+                'message' => 'Invalid student ID or enrollment code. Please check your details.',
+            ], 422);
+        }
+
         return response()->json([
-            'message' => 'Invalid student ID or enrollment code. Please check your details.',
-        ], 422);
+            'name' => $student->full_name,
+            'id_number' => $student->student_id,
+            'department' => $student->department->name ?? 'N/A',
+            'course' => $student->course->name ?? 'N/A',
+            'year_level' => $student->year_level ?? 'N/A',
+        ]);
     }
-
-    return response()->json([
-        'name' => $student->full_name,
-        'id_number' => $student->student_id,
-        'department' => $student->department->name ?? 'N/A',
-        'course' => $student->course->name ?? 'N/A',
-        'year_level' => $student->year_level ?? 'N/A',
-    ]);
-}
 
     /**
      * Handle an incoming registration request.
@@ -134,10 +134,12 @@ class RegisteredUserController extends Controller
             }
 
             // Verify the submitted code against its stored hash.
-            if (!Hash::check(
-                strtoupper(trim($validated['claim_code'])),
-                $student->claim_code_hash
-            )) {
+            if (
+                !Hash::check(
+                    strtoupper(trim($validated['claim_code'])),
+                    $student->claim_code_hash
+                )
+            ) {
                 throw ValidationException::withMessages([
                     'claim_code' => 'Invalid enrollment verification code.',
                 ]);
@@ -168,6 +170,11 @@ class RegisteredUserController extends Controller
         });
 
         event(new Registered($user));
+
+        $request->session()->put(
+            'verification_resend_available_at',
+            now()->addSeconds(60)->timestamp
+        );
 
         Auth::login($user);
 

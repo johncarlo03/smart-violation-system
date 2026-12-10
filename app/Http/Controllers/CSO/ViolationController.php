@@ -419,7 +419,7 @@ class ViolationController extends Controller
                 'appeal' => 'Please review the pending student appeal before processing this violation.',
             ]);
         }
-        
+
         if ($redirect = $this->authorizeViolationManagement($violation)) {
             return $redirect;
         }
@@ -454,14 +454,15 @@ class ViolationController extends Controller
         return back()->with('success', 'Violation has been dismissed.');
     }
 
+
     public function approveAppeal(Request $request, Violation $violation)
     {
-        // Only SAO can review appeals.
-        abort_unless((int) auth()->user()->role === 3, 403);
-
+        // Verify that the current user is the assigned reviewer.
         if ($redirect = $this->authorizeViolationManagement($violation)) {
             return $redirect;
         }
+
+        $office = $this->getUserOffice();
 
         $validated = $request->validate([
             'sao_response' => 'required|string|max:1000',
@@ -478,17 +479,36 @@ class ViolationController extends Controller
             ]);
         }
 
-        $appeal->update([
-            'status' => 'approved',
-            'sao_response' => $validated['sao_response'],
-            'reviewed_by' => auth()->id(),
-            'reviewed_at' => now(),
-        ]);
+        // Update the appeal and automatically dismiss the violation.
+        \Illuminate\Support\Facades\DB::transaction(function () use ($appeal, $violation, $validated, $office) {
+            $appeal->update([
+                'status' => 'approved',
+                'sao_response' => $validated['sao_response'],
+                'reviewed_by' => auth()->id(),
+                'reviewed_at' => now(),
+            ]);
 
-        $this->safeBroadcastViolation($violation, 'sao', 'appeal_approved');
+            $violation->update([
+                'status' => 'dismissed',
+                'resolved_by' => $office,
+                'penalty_id' => null,
+                'resolution_notes' => $validated['sao_response'],
+                'resolved_at' => now(),
+            ]);
+        });
 
-        return back()->with('success', 'Student appeal has been accepted.');
+        $this->safeBroadcastViolation(
+            $violation,
+            $office,
+            'appeal_approved'
+        );
+
+        return back()->with(
+            'success',
+            'Student appeal has been accepted. The violation has automatically been dismissed.'
+        );
     }
+
 
     public function rejectAppeal(Request $request, Violation $violation)
     {

@@ -63,6 +63,8 @@ class ViolationUpdated implements ShouldBroadcastNow
             'action' => $this->action,
             'student' => $this->violation->student?->name,
             'offense' => $this->violation->offense?->name,
+            'department_id' => $this->violation->department_id,
+            'course_id' => $this->violation->student?->course_id,
             'message' => match ($this->action) {
                 'reported' => 'A new violation has been reported.',
                 'forwarded' => 'A violation has been forwarded to your office.',

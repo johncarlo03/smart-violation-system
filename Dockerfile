@@ -98,8 +98,7 @@ RUN composer install \
     --no-dev \
     --no-interaction \
     --prefer-dist \
-    --optimize-autoloader \
-    && php artisan optimize:clear
+    --optimize-autoloader
 
 # Configure Apache
 RUN printf '%s\n' \

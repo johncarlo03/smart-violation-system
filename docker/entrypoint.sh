@@ -23,7 +23,11 @@ chown -R www-data:www-data storage bootstrap/cache
 php artisan storage:link || true
 
 # Cache production configuration and views
+php artisan optimize:clear
+
+# Rebuild caches using Render's runtime environment variables
 php artisan config:cache
+php artisan route:cache
 php artisan view:cache
 
 # Start Apache

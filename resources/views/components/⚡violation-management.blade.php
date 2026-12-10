@@ -365,7 +365,7 @@ new class extends Component {
             @foreach(['day' => 'Today', 'week' => 'Week', 'month' => 'Month', 'year' => 'Year', 'all' => 'All'] as $key => $label)
                 <button type="button" wire:click="setPeriod('{{ $key }}')"
                     class="px-3.5 py-1.5 text-xs font-black uppercase tracking-wider rounded-lg transition cursor-pointer
-                                                            {{ $this->period === $key ? 'bg-[#1f2937] text-white shadow-xs' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-100' }}">
+                                                                    {{ $this->period === $key ? 'bg-[#1f2937] text-white shadow-xs' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-100' }}">
                     {{ $label }}
                 </button>
             @endforeach
@@ -486,7 +486,15 @@ new class extends Component {
                             </div>
                             <span
                                 class="text-[11px] mt-2.5 font-black text-gray-800 text-center uppercase tracking-wide truncate w-full">
-                                {{ $dept->acronym }}
+                                @php
+                                    $acronyms = [
+                                        'College of Technology' => 'COT',
+                                        'College of Engineering' => 'COE',
+                                        'College of Management and Entrepreneurship' => 'CME',
+                                        'College of Education, Arts, and Sciences' => 'CEAS',
+                                    ];
+                                @endphp
+                                {{ $acronyms[$dept->name] ?? $dept->acronym }}
                             </span>
                         </div>
                     @endforeach

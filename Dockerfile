@@ -98,7 +98,8 @@ RUN composer install \
     --no-dev \
     --no-interaction \
     --prefer-dist \
-    --optimize-autoloader
+    --optimize-autoloader \
+    && rm -f bootstrap/cache/*.php
 
 # Configure Apache
 RUN printf '%s\n' \

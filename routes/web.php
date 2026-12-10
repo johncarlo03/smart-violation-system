@@ -114,6 +114,8 @@ Route::middleware(['auth', 'verified', 'role:4', EnsureAdminTwoFactorIsVerified:
 
         Route::post('/eligible-students/import', [EnrollmentCodeController::class, 'import'])
             ->name('eligible-students.import');
+
+        Route::post('/users/{user}/reset-2fa', [UsersCreationController::class, 'resetTwoFactor'])->name('users.reset-2fa');
     });
 
 Route::get('/dashboard', function () {
@@ -168,9 +170,9 @@ Route::middleware(['auth', 'verified', 'role:3,6,7', EnsureAdminTwoFactorIsVerif
     Route::put('/violations/{violation:uuid}/dismiss', [ViolationController::class, 'dismiss'])
         ->name('violations.dismiss');
 
-    Route::post('/violations/{violation}/appeal/approve', [ViolationController::class, 'approveAppeal'])->name('violations.appeal.approve');
+    Route::post('/violations/{violation:uuid}/appeal/approve', [ViolationController::class, 'approveAppeal'])->name('violations.appeal.approve');
 
-    Route::post('/violations/{violation}/appeal/reject', [ViolationController::class, 'rejectAppeal'])->name('violations.appeal.reject');
+    Route::post('/violations/{violation:uuid}/appeal/reject', [ViolationController::class, 'rejectAppeal'])->name('violations.appeal.reject');
 
     Route::put('/violations/{violation:uuid}/forward', [ViolationController::class, 'forward'] )->name('violations.forward');
 

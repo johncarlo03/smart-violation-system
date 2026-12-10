@@ -218,6 +218,49 @@ new class extends Component {
         });
     }
 
+    public function statusBadge(Violation $v): array
+    {
+        if ($v->has_pending_appeal) {
+            return [
+                'label' => 'Appealed',
+                'classes' => 'bg-orange-50 text-orange-800 border-orange-200',
+                'appealed' => true,
+            ];
+        }
+
+        if (str_starts_with($v->status, 'pending_')) {
+            $label = Str::of($v->status)
+                ->replace('_', ' ')
+                ->title()
+                ->replace('Sao', 'SAO')
+                ->toString();
+
+            return [
+                'label' => $label,
+                'classes' => 'bg-amber-50 text-amber-800 border-amber-200',
+                'appealed' => false,
+            ];
+        }
+
+        return match ($v->status) {
+            'resolved' => [
+                'label' => 'Resolved',
+                'classes' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                'appealed' => false,
+            ],
+            'dismissed' => [
+                'label' => 'Dismissed',
+                'classes' => 'bg-red-50 text-red-700 border-red-200',
+                'appealed' => false,
+            ],
+            default => [
+                'label' => Str::of($v->status)->replace('_', ' ')->title()->toString(),
+                'classes' => 'bg-gray-100 text-gray-700 border-gray-200',
+                'appealed' => false,
+            ],
+        };
+    }
+
     #[Computed]
     public function violations()
     {
@@ -228,6 +271,11 @@ new class extends Component {
                 'department',
                 'offense',
             ])
+            ->withExists([
+                'appeals as has_pending_appeal' => fn($q) =>
+                    $q->where('status', 'pending'),
+            ])
+            ->orderByDesc('has_pending_appeal')
             ->latest()
             ->take(5)
             ->get();
@@ -317,7 +365,7 @@ new class extends Component {
             @foreach(['day' => 'Today', 'week' => 'Week', 'month' => 'Month', 'year' => 'Year', 'all' => 'All'] as $key => $label)
                 <button type="button" wire:click="setPeriod('{{ $key }}')"
                     class="px-3.5 py-1.5 text-xs font-black uppercase tracking-wider rounded-lg transition cursor-pointer
-                                {{ $this->period === $key ? 'bg-[#1f2937] text-white shadow-xs' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-100' }}">
+                                                            {{ $this->period === $key ? 'bg-[#1f2937] text-white shadow-xs' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-100' }}">
                     {{ $label }}
                 </button>
             @endforeach
@@ -474,16 +522,7 @@ new class extends Component {
         <div class="md:hidden divide-y divide-gray-100">
             @forelse($this->violations as $v)
                 @php
-                    $isPending = str_starts_with($v->status, 'pending_');
-                    $statusLabel = Str::of($v->status)
-                        ->replace('_', ' ')
-                        ->title()
-                        ->replace('Sao', 'SAO');
-                    $statusClasses = match (true) {
-                        $isPending => 'bg-amber-50 text-amber-800 border-amber-200',
-                        $v->status === 'resolved' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                        default => 'bg-red-50 text-red-700 border-red-200',
-                    };
+                    $badge = $this->statusBadge($v);
                 @endphp
 
                 <div class="p-4 space-y-3 hover:bg-gray-50/70 transition-colors">
@@ -511,8 +550,14 @@ new class extends Component {
                         </div>
 
                         <span
-                            class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black tracking-wider uppercase border {{ $statusClasses }}">
-                            {{ $statusLabel }}
+                            class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black tracking-wider uppercase border {{ $badge['classes'] }}">
+                            @if($badge['appealed'])
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z" />
+                                </svg>
+                            @endif
+                            {{ $badge['label'] }}
                         </span>
                     </div>
 
@@ -571,16 +616,7 @@ new class extends Component {
                 <tbody class="divide-y divide-gray-100">
                     @forelse($this->violations as $v)
                         @php
-                            $isPending = str_starts_with($v->status, 'pending_');
-                            $statusLabel = Str::of($v->status)
-                                ->replace('_', ' ')
-                                ->title()
-                                ->replace('Sao', 'SAO');
-                            $statusClasses = match (true) {
-                                $isPending => 'bg-amber-50 text-amber-800 border-amber-200',
-                                $v->status === 'resolved' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                                default => 'bg-red-50 text-red-700 border-red-200',
-                            };
+                            $badge = $this->statusBadge($v);
                         @endphp
                         <tr class="hover:bg-gray-50/80 transition duration-150">
                             <td class="px-6 py-4">
@@ -617,8 +653,14 @@ new class extends Component {
                             <td class="px-6 py-4 text-sm text-gray-600 font-medium">{{ $v->cso->name ?? 'Unknown' }}</td>
                             <td class="px-6 py-4 text-center">
                                 <span
-                                    class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-black tracking-wider uppercase border {{ $statusClasses }}">
-                                    {{ $statusLabel }}
+                                    class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black tracking-wider uppercase border {{ $badge['classes'] }}">
+                                    @if($badge['appealed'])
+                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z" />
+                                        </svg>
+                                    @endif
+                                    {{ $badge['label'] }}
                                 </span>
                             </td>
                             <td class="px-6 py-4 text-right">

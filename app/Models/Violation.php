@@ -8,6 +8,7 @@ use App\Models\Appeal;
 use App\Models\Course;
 use OwenIt\Auditing\Contracts\Auditable;
 use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Support\Facades\Storage;
 
@@ -92,5 +93,10 @@ class Violation extends Model implements Auditable
         return $this->evidence_image
             ? \Illuminate\Support\Facades\Storage::disk('supabase')->url($this->evidence_image)
             : null;
+    }
+
+    public function appeal(): HasOne
+    {
+        return $this->hasOne(Appeal::class, 'violation_id');
     }
 }

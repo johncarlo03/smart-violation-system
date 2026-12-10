@@ -1,6 +1,7 @@
 <x-app-layout>
     <div class="py-6 sm:py-10 bg-gray-50 min-h-screen overflow-x-clip">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-w-0">
+            @include('ViolationManagement.partials.notification')
 
             {{-- Page Header --}}
             <div class="mb-6 sm:mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

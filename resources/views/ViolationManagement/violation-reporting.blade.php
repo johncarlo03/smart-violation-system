@@ -1,7 +1,8 @@
 <x-app-layout>
     <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
+    <script
+        src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
 
     <style>
         .ts-dropdown {
@@ -33,6 +34,7 @@
         }
 
         @media (max-width: 639px) {
+
             .ts-wrapper.single .ts-control,
             .ts-wrapper .ts-control input {
                 font-size: 16px !important;
@@ -50,24 +52,28 @@
         ];
         $currentRoleMeta = $roleLabels[(int) Auth::user()->role] ?? ['title' => 'Report Violation', 'badge' => 'Reporting Portal'];
     @endphp
-
+    @include('ViolationManagement.partials.notification')
     {{-- Student Identity Confirmation Modal --}}
     <div id="studentInfoModal"
         class="fixed inset-0 z-[60] hidden bg-gray-900/60 flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
         role="dialog" aria-modal="true" aria-labelledby="student-modal-title">
-        <div class="bg-white rounded-2xl border border-gray-200/80 shadow-2xl max-w-md w-full max-h-[90vh] overflow-hidden my-auto flex flex-col">
+        <div
+            class="bg-white rounded-2xl border border-gray-200/80 shadow-2xl max-w-md w-full max-h-[90vh] overflow-hidden my-auto flex flex-col">
 
             {{-- Modal Header --}}
-            <div class="px-5 py-4 border-b border-gray-100 bg-gray-50/70 flex items-center justify-between gap-3 shrink-0">
+            <div
+                class="px-5 py-4 border-b border-gray-100 bg-gray-50/70 flex items-center justify-between gap-3 shrink-0">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-200/80 text-indigo-600 flex items-center justify-center shrink-0">
+                    <div
+                        class="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-200/80 text-indigo-600 flex items-center justify-center shrink-0">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                         </svg>
                     </div>
                     <div>
-                        <h3 id="student-modal-title" class="text-sm font-black text-gray-900">Verify Student Identity</h3>
+                        <h3 id="student-modal-title" class="text-sm font-black text-gray-900">Verify Student Identity
+                        </h3>
                         <p class="text-[11px] text-gray-500">Confirm student details before filing report.</p>
                     </div>
                 </div>
@@ -80,10 +86,8 @@
             {{-- Modal Body --}}
             <div class="p-5 sm:p-6 text-center overflow-y-auto space-y-4">
                 <div>
-                    <img id="modal_student_photo"
-                        src="/images/default-avatar.png"
-                        onerror="this.onerror=null; this.src='/images/default-avatar.png';"
-                        alt="Student photo"
+                    <img id="modal_student_photo" src="/images/default-avatar.png"
+                        onerror="this.onerror=null; this.src='/images/default-avatar.png';" alt="Student photo"
                         class="w-24 h-24 sm:w-28 sm:h-28 rounded-full mx-auto object-cover border-4 border-indigo-500 shadow-md bg-gray-100">
                 </div>
 
@@ -92,21 +96,26 @@
                     <p id="modal_student_details" class="text-xs text-gray-500 mt-0.5 break-words"></p>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3 text-left bg-gray-50/80 border border-gray-200/80 p-4 rounded-xl text-xs">
+                <div
+                    class="grid grid-cols-2 gap-3 text-left bg-gray-50/80 border border-gray-200/80 p-4 rounded-xl text-xs">
                     <div class="min-w-0">
-                        <span class="text-[10px] font-black uppercase tracking-wider text-gray-400 block mb-0.5">Student ID</span>
+                        <span class="text-[10px] font-black uppercase tracking-wider text-gray-400 block mb-0.5">Student
+                            ID</span>
                         <span id="modal_student_id" class="font-bold text-gray-900 break-all"></span>
                     </div>
                     <div class="min-w-0">
-                        <span class="text-[10px] font-black uppercase tracking-wider text-gray-400 block mb-0.5">Year Level</span>
+                        <span class="text-[10px] font-black uppercase tracking-wider text-gray-400 block mb-0.5">Year
+                            Level</span>
                         <span id="modal_student_year" class="font-bold text-gray-900"></span>
                     </div>
                     <div class="min-w-0">
-                        <span class="text-[10px] font-black uppercase tracking-wider text-gray-400 block mb-0.5">Course</span>
+                        <span
+                            class="text-[10px] font-black uppercase tracking-wider text-gray-400 block mb-0.5">Course</span>
                         <span id="modal_student_course" class="font-bold text-indigo-700 break-words"></span>
                     </div>
                     <div class="min-w-0">
-                        <span class="text-[10px] font-black uppercase tracking-wider text-gray-400 block mb-0.5">Department</span>
+                        <span
+                            class="text-[10px] font-black uppercase tracking-wider text-gray-400 block mb-0.5">Department</span>
                         <span id="modal_student_department" class="font-bold text-indigo-700 break-words"></span>
                     </div>
                 </div>
@@ -129,15 +138,18 @@
     <div id="violationModal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="modal-title"
         role="dialog" aria-modal="true">
         <div class="flex items-center justify-center min-h-full p-4 sm:p-6">
-            <div class="fixed inset-0 transition-opacity bg-gray-900/60" aria-hidden="true"
-                onclick="closeModal()"></div>
+            <div class="fixed inset-0 transition-opacity bg-gray-900/60" aria-hidden="true" onclick="closeModal()">
+            </div>
 
-            <div class="relative z-10 w-full max-w-2xl overflow-visible text-left transition-all transform bg-white rounded-2xl border border-gray-200/80 shadow-2xl my-auto">
+            <div
+                class="relative z-10 w-full max-w-2xl overflow-visible text-left transition-all transform bg-white rounded-2xl border border-gray-200/80 shadow-2xl my-auto">
 
                 {{-- Modal Header --}}
-                <div class="px-5 sm:px-6 py-4 bg-gray-50/70 border-b border-gray-100 rounded-t-2xl flex items-center justify-between gap-3">
+                <div
+                    class="px-5 sm:px-6 py-4 bg-gray-50/70 border-b border-gray-100 rounded-t-2xl flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200/80 text-indigo-600 flex items-center justify-center shrink-0">
+                        <div
+                            class="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200/80 text-indigo-600 flex items-center justify-center shrink-0">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
@@ -163,26 +175,31 @@
                         @if(auth()->user()->role != 2)
                             <button type="button" onclick="showOffenses('Academic')"
                                 class="group p-4 rounded-xl border border-gray-200/80 bg-gray-50/50 hover:bg-indigo-50/60 hover:border-indigo-300 text-left transition min-w-0 cursor-pointer">
-                                <span class="font-black text-sm text-gray-900 group-hover:text-indigo-900 block">Academic Violations</span>
+                                <span class="font-black text-sm text-gray-900 group-hover:text-indigo-900 block">Academic
+                                    Violations</span>
                                 <span class="text-xs text-gray-500 mt-0.5 block">e.g., Cheating, Plagiarism</span>
                             </button>
                         @endif
 
                         <button type="button" onclick="showOffenses('Non-Academic')"
                             class="group p-4 rounded-xl border border-gray-200/80 bg-gray-50/50 hover:bg-emerald-50/60 hover:border-emerald-300 text-left transition min-w-0 cursor-pointer">
-                            <span class="font-black text-sm text-gray-900 group-hover:text-emerald-900 block">Non-Academic Offenses</span>
+                            <span
+                                class="font-black text-sm text-gray-900 group-hover:text-emerald-900 block">Non-Academic
+                                Offenses</span>
                             <span class="text-xs text-gray-500 mt-0.5 block">e.g., Dress code, ID violations</span>
                         </button>
 
                         <button type="button" onclick="showOffenses('Serious')"
                             class="group p-4 rounded-xl border border-gray-200/80 bg-gray-50/50 hover:bg-amber-50/60 hover:border-amber-300 text-left transition min-w-0 cursor-pointer">
-                            <span class="font-black text-sm text-gray-900 group-hover:text-amber-900 block">Serious Offenses</span>
+                            <span class="font-black text-sm text-gray-900 group-hover:text-amber-900 block">Serious
+                                Offenses</span>
                             <span class="text-xs text-gray-500 mt-0.5 block">e.g., Vandalism, Smoking</span>
                         </button>
 
                         <button type="button" onclick="showOffenses('Very Serious')"
                             class="group p-4 rounded-xl border border-gray-200/80 bg-gray-50/50 hover:bg-red-50/60 hover:border-red-300 text-left transition min-w-0 cursor-pointer">
-                            <span class="font-black text-sm text-gray-900 group-hover:text-red-900 block">Very Serious Offenses</span>
+                            <span class="font-black text-sm text-gray-900 group-hover:text-red-900 block">Very Serious
+                                Offenses</span>
                             <span class="text-xs text-gray-500 mt-0.5 block">e.g., Drugs, Theft, Violence</span>
                         </button>
                     </div>
@@ -191,7 +208,8 @@
                         <div class="flex items-center justify-between">
                             <label for="specificOffense" id="categoryTitle"
                                 class="text-[11px] font-black uppercase tracking-[0.12em] text-indigo-700"></label>
-                            <span class="text-[11px] text-gray-400 font-medium">Search or select specific violation</span>
+                            <span class="text-[11px] text-gray-400 font-medium">Search or select specific
+                                violation</span>
                         </div>
 
                         <select id="specificOffense"
@@ -229,7 +247,8 @@
                         <h2 class="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight truncate">
                             {{ $currentRoleMeta['title'] }}
                         </h2>
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200/80">
+                        <span
+                            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200/80">
                             {{ $currentRoleMeta['badge'] }}
                         </span>
                     </div>
@@ -241,14 +260,16 @@
 
             {{-- Status / Error Alerts --}}
             @if (session('status'))
-                <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-800 text-xs sm:text-sm font-bold flex items-center gap-2.5 shadow-xs">
+                <div
+                    class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-800 text-xs sm:text-sm font-bold flex items-center gap-2.5 shadow-xs">
                     <span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>
                     <span>{{ session('status') }}</span>
                 </div>
             @endif
 
             @if ($errors->any())
-                <div class="p-4 bg-red-50 border border-red-200 rounded-2xl text-red-700 text-xs sm:text-sm space-y-1 shadow-xs">
+                <div
+                    class="p-4 bg-red-50 border border-red-200 rounded-2xl text-red-700 text-xs sm:text-sm space-y-1 shadow-xs">
                     @foreach ($errors->all() as $error)
                         <p class="font-semibold">{{ $error }}</p>
                     @endforeach
@@ -259,7 +280,8 @@
             <div class="bg-white rounded-2xl border border-gray-200/80 shadow-xs overflow-hidden min-w-0">
                 {{-- Card Header --}}
                 <div class="px-5 sm:px-6 py-4 sm:py-5 border-b border-gray-100 bg-gray-50/70 flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-200/80 text-indigo-600 flex items-center justify-center shrink-0">
+                    <div
+                        class="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-200/80 text-indigo-600 flex items-center justify-center shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -272,16 +294,18 @@
                 </div>
 
                 {{-- Form Body --}}
-                <form id="violationForm" method="POST" action="{{ route('violations.store') }}" enctype="multipart/form-data"
-                    class="p-5 sm:p-6 space-y-5 min-w-0">
+                <form id="violationForm" method="POST" action="{{ route('violations.store') }}"
+                    enctype="multipart/form-data" class="p-5 sm:p-6 space-y-5 min-w-0">
                     @csrf
 
                     {{-- Student Search / RFID --}}
                     <div class="min-w-0">
-                        <label for="student_id" class="block text-[11px] font-black uppercase tracking-[0.12em] text-gray-500 mb-2">
+                        <label for="student_id"
+                            class="block text-[11px] font-black uppercase tracking-[0.12em] text-gray-500 mb-2">
                             Scan RFID or Search Student
                         </label>
-                        <select id="student_id" name="student_id" placeholder="Search by student name, ID number, or RFID..."
+                        <select id="student_id" name="student_id"
+                            placeholder="Search by student name, ID number, or RFID..."
                             class="w-full text-base sm:text-sm">
                             <option value="">-- Select or Scan --</option>
                         </select>
@@ -289,7 +313,8 @@
 
                     {{-- Violation Category & Type --}}
                     <div class="min-w-0">
-                        <label for="type_display" class="block text-[11px] font-black uppercase tracking-[0.12em] text-gray-500 mb-2">
+                        <label for="type_display"
+                            class="block text-[11px] font-black uppercase tracking-[0.12em] text-gray-500 mb-2">
                             Violation Category &amp; Type
                         </label>
                         <div class="flex flex-col sm:flex-row gap-2.5 min-w-0">
@@ -313,7 +338,8 @@
 
                     {{-- Incident Details --}}
                     <div class="min-w-0">
-                        <label for="description" class="block text-[11px] font-black uppercase tracking-[0.12em] text-gray-500 mb-2">
+                        <label for="description"
+                            class="block text-[11px] font-black uppercase tracking-[0.12em] text-gray-500 mb-2">
                             Incident Details
                         </label>
                         <textarea name="description" id="description" required rows="4"
@@ -324,13 +350,13 @@
 
                     {{-- Evidence Photo --}}
                     <div class="min-w-0">
-                        <label for="evidence_image" class="block text-[11px] font-black uppercase tracking-[0.12em] text-gray-500 mb-2">
+                        <label for="evidence_image"
+                            class="block text-[11px] font-black uppercase tracking-[0.12em] text-gray-500 mb-2">
                             Evidence Photo
                             <span class="font-semibold text-gray-400 normal-case tracking-normal">(Optional)</span>
                         </label>
-                        <input type="file" onchange="handleImageUpload(event)" name="evidence_image"
-                            id="evidence_image" accept="image/*"
-                            class="block w-full text-xs sm:text-sm text-gray-600 border border-gray-200 bg-gray-50/50 rounded-xl p-2
+                        <input type="file" onchange="handleImageUpload(event)" name="evidence_image" id="evidence_image"
+                            accept="image/*" class="block w-full text-xs sm:text-sm text-gray-600 border border-gray-200 bg-gray-50/50 rounded-xl p-2
                                 file:mr-3 sm:file:mr-4 file:py-1.5 file:px-3.5
                                 file:rounded-lg file:border-0
                                 file:text-xs file:font-black file:uppercase file:tracking-wider
@@ -342,7 +368,8 @@
                     </div>
 
                     {{-- Submit Action --}}
-                    <div class="pt-3 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center justify-end gap-3">
+                    <div
+                        class="pt-3 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center justify-end gap-3">
                         <button type="submit" id="submit-report-btn"
                             class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#1f2937] hover:bg-gray-800 disabled:opacity-50 text-white text-xs font-black uppercase tracking-wider shadow-xs transition cursor-pointer">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

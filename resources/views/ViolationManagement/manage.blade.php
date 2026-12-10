@@ -1,4 +1,5 @@
 <x-app-layout>
+    @include('ViolationManagement.partials.notification')
     @php
         $appeal = $latestAppeal ?? $violation->appeals
             ->sortByDesc('created_at')

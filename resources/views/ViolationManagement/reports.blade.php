@@ -1,4 +1,5 @@
 <x-app-layout>
+    @include('ViolationManagement.partials.notification')
     @php
         $current = request('status');
         $pendingStatuses = [

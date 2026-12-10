@@ -196,7 +196,7 @@
 
                 @if(in_array((int) $navUser->role, [3, 6, 7], true))
                     <a href="{{ route('ViolationManagement.violations.index') }}" @click="open = false"
-                        class="block px-4 py-2.5 rounded-xl text-sm font-bold transition {{ request()->routeIs('sao.violations.index', 'violations.manage') ? 'bg-indigo-50/70 text-indigo-700 border-l-4 border-indigo-600' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                        class="block px-4 py-2.5 rounded-xl text-sm font-bold transition {{ request()->routeIs('ViolationManagement.violations.index', 'violations.manage') ? 'bg-indigo-50/70 text-indigo-700 border-l-4 border-indigo-600' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
                         {{ __('Violation Records') }}
                     </a>
                 @endif

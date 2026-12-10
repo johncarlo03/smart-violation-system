@@ -16,19 +16,17 @@ mkdir -p \
     storage/logs \
     bootstrap/cache
 
-# Set permissions
-chown -R www-data:www-data storage bootstrap/cache
-
 # Create public storage symlink if needed
 php artisan storage:link || true
 
-# Cache production configuration and views
+# Clear stale caches and rebuild using Render's runtime environment variables
 php artisan optimize:clear
-
-# Rebuild caches using Render's runtime environment variables
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
+
+# Set permissions AFTER generating cache files as root
+chown -R www-data:www-data storage bootstrap/cache
 
 # Start Apache
 exec "$@"

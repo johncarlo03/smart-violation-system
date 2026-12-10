@@ -1,13 +1,14 @@
+
 <?php
 
 use Illuminate\Support\Facades\Broadcast;
 
-// SAO channel (no department required)
+// SAO channel
 Broadcast::channel('office.sao', function ($user) {
     return (int) $user->role === 3;
 });
 
-// Chairman & Dean channel (department-scoped)
+// Chairman channel (department + course scoped)
 Broadcast::channel(
     'office.chairman.department.{departmentId}.course.{courseId}',
     function ($user, $departmentId, $courseId) {
@@ -17,6 +18,16 @@ Broadcast::channel(
     }
 );
 
+// Dean channel (department scoped)
+Broadcast::channel(
+    'office.dean.department.{departmentId}',
+    function ($user, $departmentId) {
+        return (int) $user->role === 7
+            && (int) $user->department_id === (int) $departmentId;
+    }
+);
+
+// Individual user notification channel
 Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
     return (int) $user->id === (int) $id;
 });

@@ -6,11 +6,15 @@
 
         $appealPending = $appeal && $appeal->status === 'pending';
         $isPending = str_starts_with($violation->status, 'pending_');
+        $isSao = (int) auth()->user()->role === 3;
+        $canReviewAppeal = $isSao && $violation->status === 'pending_sao';
+
         $formattedStatus = \Illuminate\Support\Str::of($violation->status)
             ->replace('_', ' ')
             ->title()
             ->replace('Sao', 'SAO')
             ->toString();
+
         $statusClasses = match (true) {
             $isPending => 'bg-amber-50 text-amber-800 border-amber-200',
             $violation->status === 'resolved' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -19,6 +23,7 @@
 
         $studentName = trim($violation->student->name ?? 'S');
         $nameParts = preg_split('/\s+/', $studentName);
+
         $initials = strtoupper(
             substr($nameParts[0] ?? 'S', 0, 1) .
             (count($nameParts) > 1 ? substr(end($nameParts), 0, 1) : '')
@@ -248,95 +253,261 @@
             @endif
 
             {{-- STUDENT APPEAL --}}
-            @if($appeal)
-                    <div class="bg-white rounded-2xl shadow-xs border border-gray-200/80 overflow-hidden min-w-0">
-                        <div
-                            class="px-5 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <div
-                                    class="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200/80 text-indigo-600 flex items-center justify-center shrink-0">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
-                                    </svg>
-                                </div>
-                                <div class="min-w-0">
-                                    <h3 class="text-base sm:text-lg font-black text-gray-900">
-                                        Student Appeal
-                                    </h3>
-                                    <p class="text-xs text-gray-500">
-                                        Review the student's appeal before taking action on this violation.
-                                    </p>
-                                </div>
-                            </div>
+            {{-- STUDENT APPEAL --}}
+@if($appeal)
+    <div class="bg-white rounded-2xl shadow-xs border border-gray-200/80 overflow-hidden min-w-0">
 
-                            <span class="self-start sm:self-auto px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider border shrink-0
-                                    {{ $appeal->status === 'pending' ? 'bg-orange-50 text-orange-800 border-orange-200' : ($appeal->status === 'approved' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-700 border-red-200') }}">
-                                {{ match($appeal->status) {
-                                    'pending' => 'Pending Review',
-                                    'approved' => 'Accepted',
-                                    'denied' => 'Rejected',
-                                    default => ucfirst($appeal->status),
-                                } }}
-                            </span>
-                        </div>
+        <div class="px-5 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
 
-                        <div class="p-5 sm:p-6 space-y-5 min-w-0">
-                            <div class="bg-gray-50 border border-gray-200/80 rounded-xl p-4 sm:p-5 space-y-4 min-w-0">
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div class="min-w-0">
-                                        <p class="text-[11px] font-black uppercase tracking-[0.12em] text-gray-400">
-                                            Submitted By
-                                        </p>
-                                        <p class="font-bold text-sm text-gray-900 mt-1 break-words">
-                                            {{ $appeal->student->name ?? $violation->student->name }}
-                                        </p>
-                                    </div>
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200/80 text-indigo-600 flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                    </svg>
+                </div>
 
-                                    <div class="min-w-0">
-                                        <p class="text-[11px] font-black uppercase tracking-[0.12em] text-gray-400">
-                                            Date Submitted
-                                        </p>
-                                        <p class="font-bold text-sm text-gray-800 mt-1">
-                                            {{ $appeal->created_at->format('F d, Y h:i A') }}
-                                        </p>
-                                    </div>
-                                </div>
+                <div class="min-w-0">
+                    <h3 class="text-base sm:text-lg font-black text-gray-900">
+                        Student Appeal
+                    </h3>
+                    <p class="text-xs text-gray-500">
+                        Review the student's appeal and decision.
+                    </p>
+                </div>
+            </div>
 
-                                <div class="min-w-0">
-                                    <p class="text-[11px] font-black uppercase tracking-[0.12em] text-gray-400 mb-2">
-                                        Reason for Appeal
-                                    </p>
-                                    <div class="bg-white border border-gray-200/80 rounded-xl p-4">
-                                        <p class="text-sm text-gray-700 leading-relaxed whitespace-pre-line break-words">
-                                            {{ $appeal->reason }}
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
+            <span class="self-start sm:self-auto px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider border
+                {{ $appeal->status === 'pending'
+        ? 'bg-orange-50 text-orange-800 border-orange-200'
+        : ($appeal->status === 'approved'
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : 'bg-red-50 text-red-700 border-red-200') }}">
 
-                            @if($appeal->evidence_image)
-                                <div class="min-w-0">
-                                    <div class="flex items-center justify-between gap-2 mb-2">
-                                        <p class="text-[11px] font-black uppercase tracking-[0.12em] text-gray-400">
-                                            Supporting Evidence
-                                        </p>
+                {{ match ($appeal->status) {
+        'pending' => 'Pending Review',
+        'approved' => 'Accepted',
+        'denied' => 'Rejected',
+        default => ucfirst($appeal->status),
+    } }}
+            </span>
+        </div>
 
-                                        <a href="{{ $appeal->evidence_image_url }}" target="_blank" rel="noopener"
-                                            class="text-xs font-black uppercase tracking-wider text-amber-700 hover:text-amber-800 shrink-0">
-                                            Open Full Size
-                                        </a>
-                                    </div>
+        <div class="p-5 sm:p-6 space-y-5">
 
-                                    <a href="{{ $appeal->evidence_image_url }}" target="_blank" rel="noopener" class="block">
-                                        <img src="{{ $appeal->evidence_image_url }}" alt="Appeal supporting evidence"
-                                            class="max-w-xl w-full max-h-96 rounded-xl border border-gray-200/80 shadow-xs object-contain bg-gray-50">
-                                    </a>
-                                </div>
-                            @endif
-                        </div>
+            {{-- Appeal Information --}}
+            <div class="bg-gray-50 border border-gray-200/80 rounded-xl p-4 sm:p-5 space-y-4">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <p class="text-[11px] font-black uppercase tracking-[0.12em] text-gray-400">
+                            Submitted By
+                        </p>
+                        <p class="font-bold text-sm text-gray-900 mt-1">
+                            {{ $appeal->student->name ?? $violation->student->name }}
+                        </p>
                     </div>
+
+                    <div>
+                        <p class="text-[11px] font-black uppercase tracking-[0.12em] text-gray-400">
+                            Date Submitted
+                        </p>
+                        <p class="font-bold text-sm text-gray-800 mt-1">
+                            {{ $appeal->created_at->format('F d, Y h:i A') }}
+                        </p>
+                    </div>
+                </div>
+
+                <div>
+                    <p class="text-[11px] font-black uppercase tracking-[0.12em] text-gray-400 mb-2">
+                        Reason for Appeal
+                    </p>
+
+                    <div class="bg-white border border-gray-200/80 rounded-xl p-4">
+                        <p class="text-sm text-gray-700 leading-relaxed whitespace-pre-line break-words">
+                            {{ $appeal->reason }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Appeal Evidence --}}
+            @if($appeal->evidence_image)
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <p class="text-[11px] font-black uppercase tracking-[0.12em] text-gray-400">
+                            Supporting Evidence
+                        </p>
+
+                        <a href="{{ $appeal->evidence_image_url }}"
+                            target="_blank"
+                            rel="noopener"
+                            class="text-xs font-black uppercase tracking-wider text-indigo-700 hover:text-indigo-800">
+                            Open Full Size
+                        </a>
+                    </div>
+
+                    <a href="{{ $appeal->evidence_image_url }}"
+                        target="_blank"
+                        rel="noopener"
+                        class="block">
+                        <img src="{{ $appeal->evidence_image_url }}"
+                            alt="Appeal supporting evidence"
+                            class="max-w-xl w-full max-h-96 rounded-xl border border-gray-200 shadow-xs object-contain bg-gray-50">
+                    </a>
+                </div>
             @endif
+
+            {{-- Appeal Decision Response --}}
+            @if($appeal->sao_response)
+                <div>
+                    <p class="text-[11px] font-black uppercase tracking-[0.12em] text-gray-400 mb-2">
+                        SAO Response
+                    </p>
+
+                    <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-4">
+                        <p class="text-sm text-gray-700 leading-relaxed whitespace-pre-line break-words">
+                            {{ $appeal->sao_response }}
+                        </p>
+
+                        @if($appeal->reviewed_at)
+                            <p class="text-xs text-gray-500 mt-3">
+                                Reviewed on {{ $appeal->reviewed_at->format('F d, Y h:i A') }}
+
+                                @if($appeal->reviewer)
+                                    by {{ $appeal->reviewer->name }}
+                                @endif
+                            </p>
+                        @endif
+                    </div>
+                </div>
+            @endif
+
+            {{-- Separate Appeal Decision Forms --}}
+            @if($appealPending && $canReviewAppeal)
+
+                <div class="pt-5 border-t border-gray-100"
+                    x-data="{ decision: '' }">
+
+                    <div class="mb-4">
+                        <h4 class="font-black text-sm text-gray-900">
+                            Appeal Decision
+                        </h4>
+                        <p class="text-xs text-gray-500 mt-1">
+                            Accept or reject the appeal independently of the violation decision.
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+
+                        <button type="button"
+                            @click="decision = 'approve'"
+                            :class="decision === 'approve'
+                                ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-100'
+                                : 'border-gray-200 hover:bg-gray-50'"
+                            class="border rounded-xl p-4 text-left transition">
+
+                            <p class="font-black text-sm text-emerald-700">
+                                Accept Appeal
+                            </p>
+                            <p class="text-xs text-gray-500 mt-1">
+                                The student's appeal is valid.
+                            </p>
+                        </button>
+
+                        <button type="button"
+                            @click="decision = 'reject'"
+                            :class="decision === 'reject'
+                                ? 'border-red-500 bg-red-50 ring-2 ring-red-100'
+                                : 'border-gray-200 hover:bg-gray-50'"
+                            class="border rounded-xl p-4 text-left transition">
+
+                            <p class="font-black text-sm text-red-700">
+                                Reject Appeal
+                            </p>
+                            <p class="text-xs text-gray-500 mt-1">
+                                The student's appeal is not accepted.
+                            </p>
+                        </button>
+                    </div>
+
+                    {{-- Accept Appeal Form --}}
+                    <div x-show="decision === 'approve'" x-cloak x-transition>
+                        <form action="{{ route('violations.appeal.approve', $violation) }}"
+                            method="POST"
+                            class="js-confirm-form"
+                            data-title="Accept this appeal?"
+                            data-text="The appeal will be marked as accepted. The violation will remain pending for a separate decision."
+                            data-confirm="Yes, accept appeal"
+                            data-color="#059669">
+
+                            @csrf
+
+                            <label class="block text-[11px] font-black uppercase tracking-[0.12em] text-gray-500 mb-2">
+                                SAO Response
+                            </label>
+
+                            <textarea name="sao_response"
+                                rows="4"
+                                required
+                                maxlength="1000"
+                                class="w-full rounded-xl border-gray-200 text-sm font-medium text-gray-800 shadow-xs focus:border-emerald-500 focus:ring-emerald-500"
+                                placeholder="Explain why this appeal is accepted...">{{ old('sao_response') }}</textarea>
+
+                            <button type="submit"
+                                class="mt-4 w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-xs transition">
+                                Accept Appeal
+                            </button>
+                        </form>
+                    </div>
+
+                    {{-- Reject Appeal Form --}}
+                    <div x-show="decision === 'reject'" x-cloak x-transition>
+                        <form action="{{ route('violations.appeal.reject', $violation) }}"
+                            method="POST"
+                            class="js-confirm-form"
+                            data-title="Reject this appeal?"
+                            data-text="The appeal will be marked as rejected. The violation will remain pending for a separate decision."
+                            data-confirm="Yes, reject appeal"
+                            data-color="#dc2626">
+
+                            @csrf
+
+                            <label class="block text-[11px] font-black uppercase tracking-[0.12em] text-gray-500 mb-2">
+                                SAO Response
+                            </label>
+
+                            <textarea name="sao_response"
+                                rows="4"
+                                required
+                                maxlength="1000"
+                                class="w-full rounded-xl border-gray-200 text-sm font-medium text-gray-800 shadow-xs focus:border-red-500 focus:ring-red-500"
+                                placeholder="Explain why this appeal is rejected...">{{ old('sao_response') }}</textarea>
+
+                            <button type="submit"
+                                class="mt-4 w-full sm:w-auto px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-xs transition">
+                                Reject Appeal
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+            @elseif($appealPending)
+
+                <div class="p-4 bg-amber-50 border border-amber-200 rounded-xl">
+                    <p class="text-sm font-bold text-amber-800">
+                        This appeal is awaiting SAO review.
+                    </p>
+                    <p class="text-xs text-amber-700 mt-1">
+                        Only the SAO can accept or reject this appeal.
+                    </p>
+                </div>
+
+            @endif
+
+        </div>
+    </div>
+@endif
 
             {{-- PENDING VIOLATION --}}
             @if(
@@ -346,291 +517,308 @@
                             'pending_sao',
                         ], true)
                     )
-                    {{-- RECOMMENDED PENALTY --}}
-                    <div class="bg-white rounded-2xl shadow-xs border border-gray-200/80 overflow-hidden min-w-0">
-                        <div class="px-5 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/70 flex items-center gap-3">
-                            <div
-                                class="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200/80 text-indigo-600 flex items-center justify-center shrink-0">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                                </svg>
-                            </div>
-                            <div class="min-w-0">
-                                <h3 class="text-base sm:text-lg font-black text-gray-900">
-                                    Recommended Penalty
-                                </h3>
-                                <p class="text-xs text-gray-500">
-                                    Automatically determined from the student's previous resolved violations of this offense.
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="p-5 sm:p-6">
-                            <div class="p-4 sm:p-5 bg-indigo-50/70 border border-indigo-200/80 rounded-xl min-w-0">
-                                <p class="text-[11px] font-black uppercase tracking-[0.12em] text-indigo-700">
-                                    Offense Level
-                                </p>
-                                <p class="text-lg sm:text-xl font-black text-gray-900 mt-1">
-                                    {{ \Illuminate\Support\Number::ordinal($offenseNumber) }} Offense
-                                </p>
-
-                                @if($recommendedPenalty)
-                                    <div class="mt-3.5 pt-3.5 border-t border-indigo-200/60 min-w-0">
-                                        <p class="text-[11px] font-black uppercase tracking-[0.12em] text-gray-500">
-                                            Penalty Description
-                                        </p>
-                                        <p class="text-sm font-medium text-gray-800 mt-1 break-words">
-                                            {{ $recommendedPenalty->penalty_description }}
+                            {{-- RECOMMENDED PENALTY --}}
+                            <div class="bg-white rounded-2xl shadow-xs border border-gray-200/80 overflow-hidden min-w-0">
+                                <div class="px-5 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/70 flex items-center gap-3">
+                                    <div
+                                        class="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200/80 text-indigo-600 flex items-center justify-center shrink-0">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                                        </svg>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <h3 class="text-base sm:text-lg font-black text-gray-900">
+                                            Recommended Penalty
+                                        </h3>
+                                        <p class="text-xs text-gray-500">
+                                            Automatically determined from the student's previous resolved violations of this offense.
                                         </p>
                                     </div>
-                                @else
-                                    <div class="mt-3.5 p-3 bg-red-50 border border-red-200 rounded-xl">
-                                        <p class="text-xs sm:text-sm font-bold text-red-700">
-                                            No penalty has been configured for this offense level.
-                                        </p>
-                                    </div>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- ACTION SELECTION --}}
-                    <div x-data="{
-                                action: '',
-                                selectAction(nextAction, inputId) {
-                                    this.action = nextAction;
-                                    this.$nextTick(() => {
-                                        const el = document.getElementById(inputId);
-                                        if (el) {
-                                            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                            setTimeout(() => el.focus({ preventScroll: true }), 250);
-                                        }
-                                    });
-                                }
-                            }" class="bg-white rounded-2xl shadow-xs border border-gray-200/80 overflow-hidden min-w-0">
-
-                        <div class="px-5 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/70 flex items-center gap-3">
-                            <div
-                                class="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200/80 text-indigo-600 flex items-center justify-center shrink-0">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                </svg>
-                            </div>
-                            <div class="min-w-0">
-                                <h3 class="text-base sm:text-lg font-black text-gray-900">
-                                    Take Action
-                                </h3>
-                                <p class="text-xs text-gray-500">
-                                    Choose how you want to process this violation.
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="p-5 sm:p-6">
-                            @php
-                                $isPendingAppeal = $latestAppeal && $latestAppeal->status === 'pending';
-                            @endphp
-
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
-
-                                {{-- RESOLVE --}}
-                                <button type="button" @click="selectAction('resolve', 'resolution_notes')"
-                                    :aria-pressed="action === 'resolve'"
-                                    :class="action === 'resolve'
-                                            ? '{{ $isPendingAppeal ? 'border-red-500 bg-red-50/70 ring-2 ring-red-100'
-                : 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-100' }}' : 'border-gray-200 hover:bg-gray-50'"
-                                    class="p-4 sm:p-5 border rounded-xl text-left transition min-w-0 cursor-pointer {{ $isPendingAppeal ? 'order-2' : 'order-1' }}">
-                                    <div class="flex items-start gap-3 min-w-0">
-                                        <div
-                                            class="w-10 h-10 rounded-xl {{ $isPendingAppeal ? 'bg-red-100 text-red-600' : 'bg-emerald-100 text-emerald-600' }} flex items-center justify-center shrink-0">
-                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $isPendingAppeal
-                ? 'M6 18L18 6M6 6l12 12'
-                : 'M5 13l4 4L19 7' }}" />
-                                            </svg>
-                                        </div>
-
-                                        <div class="min-w-0 flex-1">
-                                            <div class="flex items-center justify-between gap-2">
-                                                <p class="font-black text-sm text-gray-900">
-                                                    {{ $isPendingAppeal ? 'Reject Appeal' : 'Resolve Violation' }}
-                                                </p>
-                                                <span x-show="action === 'resolve'" x-cloak
-                                                    class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0 {{ $isPendingAppeal ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800' }}">
-                                                    Selected
-                                                </span>
-                                            </div>
-
-                                            <p class="text-xs text-gray-500 mt-1 break-words">
-                                                {{ $isPendingAppeal
-                ? 'The appeal is not valid. Apply the penalty and resolve the violation.'
-                : 'Apply the recommended penalty and resolve the violation.' }}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </button>
-
-                                {{-- DISMISS --}}
-                                <button type="button" @click="selectAction('dismiss', 'dismissal_reason')"
-                                    :aria-pressed="action === 'dismiss'" :class="action === 'dismiss'
-                                            ? '{{ $isPendingAppeal ? 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-100' : 'border-red-500 bg-red-50/70 ring-2 ring-red-100' }}'
-                                            : 'border-gray-200 hover:bg-gray-50'"
-                                    class="p-4 sm:p-5 border rounded-xl text-left transition min-w-0 cursor-pointer {{ $isPendingAppeal ? 'order-1' : 'order-2' }}">
-                                    <div class="flex items-start gap-3 min-w-0">
-                                        <div
-                                            class="w-10 h-10 rounded-xl {{ $isPendingAppeal ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-600' }} flex items-center justify-center shrink-0">
-                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $isPendingAppeal
-                ? 'M5 13l4 4L19 7'
-                : 'M6 18L18 6M6 6l12 12' }}" />
-                                            </svg>
-                                        </div>
-
-                                        <div class="min-w-0 flex-1">
-                                            <div class="flex items-center justify-between gap-2">
-                                                <p class="font-black text-sm text-gray-900">
-                                                    {{ $isPendingAppeal ? 'Accept Appeal' : 'Dismiss Violation' }}
-                                                </p>
-                                                <span x-show="action === 'dismiss'" x-cloak
-                                                    class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0 {{ $isPendingAppeal ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800' }}">
-                                                    Selected
-                                                </span>
-                                            </div>
-
-                                            <p class="text-xs text-gray-500 mt-1 break-words">
-                                                {{ $isPendingAppeal
-                ? 'The appeal is valid. Dismiss the violation.'
-                : 'Dismiss this violation because it is invalid.' }}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </button>
-                            </div>
-
-                            {{-- FORWARD VIOLATION --}}
-                            @if(
-                                    (auth()->user()->role == 7 && $violation->status === 'pending_dean') ||
-                                    (auth()->user()->role == 6 && $violation->status === 'pending_chairman')
-                                )
-                                <div class="mt-5 pt-5 border-t border-gray-100">
-                                    <form action="{{ route('violations.forward', $violation) }}" method="POST"
-                                        class="js-confirm-form" data-title="Forward this violation?"
-                                        data-text="This violation will be forwarded to the next reviewing office."
-                                        data-confirm="Yes, forward" data-color="#1f2937">
-                                        @csrf
-                                        @method('PUT')
-
-                                        <button type="submit"
-                                            class="w-full px-5 py-3 bg-[#1f2937] hover:bg-gray-800 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-xs transition cursor-pointer">
-                                            @if(auth()->user()->role == 6)
-                                                Forward to Dean
-                                            @else
-                                                Forward to SAO
-                                            @endif
-                                        </button>
-                                    </form>
                                 </div>
-                            @endif
 
-                            {{-- ==================== RESOLVE FORM ==================== --}}
-                            <div x-show="action === 'resolve'" x-transition x-cloak
-                                class="mt-5 pt-5 border-t border-gray-100 min-w-0">
-                                @if($recommendedPenalty)
-                                                <div class="p-4 mb-5 bg-indigo-50/70 border border-indigo-200/80 rounded-xl min-w-0">
-                                                    <p class="text-[11px] font-black uppercase tracking-[0.12em] text-indigo-700">
-                                                        Recommended Penalty
-                                                    </p>
-                                                    <p class="text-sm font-bold text-gray-900 mt-1 break-words">
-                                                        {{ $recommendedPenalty->penalty_description }}
-                                                    </p>
-                                                </div>
-
-                                                <form action="{{ route('violations.resolve', $violation) }}" method="POST"
-                                                    class="js-confirm-form"
-                                                    data-title="{{ $appealPending ? 'Reject this appeal?' : 'Resolve this violation?' }}"
-                                                    data-text="{{ $appealPending
-                                    ? 'The appeal will be denied and the recommended penalty will be applied to ' . $violation->student->name . '.'
-                                    : 'The recommended penalty will be applied to ' . $violation->student->name . '.' }}"
-                                                    data-confirm="{{ $appealPending ? 'Yes, reject appeal' : 'Yes, resolve' }}"
-                                                    data-color="{{ $appealPending ? '#dc2626' : '#059669' }}">
-                                                    @csrf
-                                                    @method('PUT')
-
-                                                    <div class="mb-5">
-                                                        <label for="resolution_notes"
-                                                            class="block text-[11px] font-black uppercase tracking-[0.12em] text-gray-500 mb-2">
-                                                            Resolution Notes
-                                                        </label>
-
-                                                        <textarea id="resolution_notes" name="resolution_notes" rows="4" required
-                                                            class="w-full rounded-xl border-gray-200 text-base sm:text-sm font-medium text-gray-800 shadow-xs {{ $appealPending ? 'focus:border-red-500 focus:ring-red-500' : 'focus:border-emerald-500 focus:ring-emerald-500' }}"
-                                                            placeholder="Enter notes regarding the action taken...">{{ old('resolution_notes') }}</textarea>
-                                                    </div>
-
-                                                    @if($appealPending)
-                                                        <button type="submit"
-                                                            class="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-xs transition cursor-pointer">
-                                                            Reject Appeal &amp; Resolve
-                                                        </button>
-                                                    @else
-                                                        <button type="submit"
-                                                            class="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-xs transition cursor-pointer">
-                                                            Apply Penalty &amp; Resolve
-                                                        </button>
-                                                    @endif
-                                                </form>
-                                @else
-                                    <div class="p-4 bg-indigo-50 border border-indigo-200 rounded-xl">
-                                        <p class="text-xs sm:text-sm font-bold text-indigo-800">
-                                            This violation cannot be resolved because no penalty
-                                            has been configured for the current offense level.
+                                <div class="p-5 sm:p-6">
+                                    <div class="p-4 sm:p-5 bg-indigo-50/70 border border-indigo-200/80 rounded-xl min-w-0">
+                                        <p class="text-[11px] font-black uppercase tracking-[0.12em] text-indigo-700">
+                                            Offense Level
                                         </p>
+                                        <p class="text-lg sm:text-xl font-black text-gray-900 mt-1">
+                                            {{ \Illuminate\Support\Number::ordinal($offenseNumber) }} Offense
+                                        </p>
+
+                                        @if($recommendedPenalty)
+                                            <div class="mt-3.5 pt-3.5 border-t border-indigo-200/60 min-w-0">
+                                                <p class="text-[11px] font-black uppercase tracking-[0.12em] text-gray-500">
+                                                    Penalty Description
+                                                </p>
+                                                <p class="text-sm font-medium text-gray-800 mt-1 break-words">
+                                                    {{ $recommendedPenalty->penalty_description }}
+                                                </p>
+                                            </div>
+                                        @else
+                                            <div class="mt-3.5 p-3 bg-red-50 border border-red-200 rounded-xl">
+                                                <p class="text-xs sm:text-sm font-bold text-red-700">
+                                                    No penalty has been configured for this offense level.
+                                                </p>
+                                            </div>
+                                        @endif
                                     </div>
-                                @endif
+                                </div>
                             </div>
 
-                            {{-- ==================== DISMISS FORM ==================== --}}
-                            <div x-show="action === 'dismiss'" x-transition x-cloak
-                                class="mt-5 pt-5 border-t border-gray-100 min-w-0">
-                                <form action="{{ route('violations.dismiss', $violation) }}" method="POST"
-                                    class="js-confirm-form"
-                                    data-title="{{ $appealPending ? 'Accept this appeal?' : 'Dismiss this violation?' }}"
-                                    data-text="{{ $appealPending
-                ? 'The appeal will be approved and the violation dismissed. No penalty will apply.'
-                : 'The violation will be dismissed and no penalty will apply.' }}"
-                                    data-confirm="{{ $appealPending ? 'Yes, accept appeal' : 'Yes, dismiss' }}"
-                                    data-color="{{ $appealPending ? '#059669' : '#dc2626' }}">
-                                    @csrf
-                                    @method('PUT')
+                            {{-- ACTION SELECTION --}}
+<div class="bg-white rounded-2xl shadow-xs border border-gray-200/80 overflow-hidden min-w-0">
 
-                                    <div class="mb-5">
-                                        <label for="dismissal_reason"
-                                            class="block text-[11px] font-black uppercase tracking-[0.12em] text-gray-500 mb-2">
-                                            Dismissal Reason
-                                        </label>
+    <div class="px-5 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/70 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200/80 text-indigo-600 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+        </div>
 
-                                        <textarea id="dismissal_reason" name="dismissal_reason" rows="4" required
-                                            class="w-full rounded-xl border-gray-200 text-base sm:text-sm font-medium text-gray-800 shadow-xs {{ $appealPending ? 'focus:border-emerald-500 focus:ring-emerald-500' : 'focus:border-red-500 focus:ring-red-500' }}"
-                                            placeholder="Explain why this violation is being dismissed...">{{ old('dismissal_reason') }}</textarea>
-                                    </div>
+        <div>
+            <h3 class="text-base sm:text-lg font-black text-gray-900">
+                Violation Decision
+            </h3>
+            <p class="text-xs text-gray-500">
+                Resolve or dismiss the violation separately from the appeal decision.
+            </p>
+        </div>
+    </div>
 
-                                    @if($appealPending)
-                                        <button type="submit"
-                                            class="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-xs transition cursor-pointer">
-                                            Accept Appeal &amp; Dismiss
-                                        </button>
-                                    @else
-                                        <button type="submit"
-                                            class="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-xs transition cursor-pointer">
-                                            Dismiss Violation
-                                        </button>
-                                    @endif
-                                </form>
+    <div class="p-5 sm:p-6">
+
+        {{-- Forward Violation --}}
+        @if(
+            (auth()->user()->role == 7 && $violation->status === 'pending_dean') ||
+            (auth()->user()->role == 6 && $violation->status === 'pending_chairman')
+        )
+            <div class="mb-5">
+                <form action="{{ route('violations.forward', $violation) }}"
+                    method="POST"
+                    class="js-confirm-form"
+                    data-title="Forward this violation?"
+                    data-text="This violation will be forwarded to the next reviewing office."
+                    data-confirm="Yes, forward"
+                    data-color="#1f2937">
+
+                    @csrf
+                    @method('PUT')
+
+                    <button type="submit"
+                        class="w-full px-5 py-3 bg-[#1f2937] hover:bg-gray-800 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-xs transition">
+                        {{ auth()->user()->role == 6 ? 'Forward to Dean' : 'Forward to SAO' }}
+                    </button>
+                </form>
+            </div>
+        @endif
+
+        {{-- Block violation decision while appeal is pending --}}
+        @if($appealPending)
+
+            <div class="p-4 bg-amber-50 border border-amber-200 rounded-xl">
+                <div class="flex items-start gap-3">
+                    <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"
+                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 9v3m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 2.57h16.94A2 2 0 0022.18 18L13.71 3.86a2 2 0 00-3.42 0z" />
+                    </svg>
+
+                    <div>
+                        <p class="font-black text-sm text-amber-800">
+                            Appeal Decision Required
+                        </p>
+                        <p class="text-xs text-amber-700 mt-1 leading-relaxed">
+                            Resolve and Dismiss actions are unavailable while the student's appeal is pending.
+                            Please complete the appeal review first.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+        @else
+
+            {{-- Normal Violation Actions --}}
+            <div x-data="{ action: '' }">
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+
+                    {{-- RESOLVE --}}
+                    <button type="button"
+                        @click="action = 'resolve'"
+                        :aria-pressed="action === 'resolve'"
+                        :class="action === 'resolve'
+                            ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-100'
+                            : 'border-gray-200 hover:bg-gray-50'"
+                        class="p-4 sm:p-5 border rounded-xl text-left transition cursor-pointer">
+
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7" />
+                                </svg>
+                            </div>
+
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <p class="font-black text-sm text-gray-900">
+                                        Resolve Violation
+                                    </p>
+
+                                    <span x-show="action === 'resolve'" x-cloak
+                                        class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                                        Selected
+                                    </span>
+                                </div>
+
+                                <p class="text-xs text-gray-500 mt-1">
+                                    Confirm the violation and apply the recommended penalty.
+                                </p>
                             </div>
                         </div>
-                    </div>
+                    </button>
+
+                    {{-- DISMISS --}}
+                    <button type="button"
+                        @click="action = 'dismiss'"
+                        :aria-pressed="action === 'dismiss'"
+                        :class="action === 'dismiss'
+                            ? 'border-red-500 bg-red-50 ring-2 ring-red-100'
+                            : 'border-gray-200 hover:bg-gray-50'"
+                        class="p-4 sm:p-5 border rounded-xl text-left transition cursor-pointer">
+
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </div>
+
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <p class="font-black text-sm text-gray-900">
+                                        Dismiss Violation
+                                    </p>
+
+                                    <span x-show="action === 'dismiss'" x-cloak
+                                        class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-red-100 text-red-800">
+                                        Selected
+                                    </span>
+                                </div>
+
+                                <p class="text-xs text-gray-500 mt-1">
+                                    Determine that the violation is invalid and no penalty should apply.
+                                </p>
+                            </div>
+                        </div>
+                    </button>
+
+                </div>
+
+                {{-- RESOLVE FORM --}}
+                <div x-show="action === 'resolve'" x-transition x-cloak
+                    class="mt-5 pt-5 border-t border-gray-100">
+
+                    @if($recommendedPenalty)
+
+                        <div class="p-4 mb-5 bg-indigo-50/70 border border-indigo-200/80 rounded-xl">
+                            <p class="text-[11px] font-black uppercase tracking-[0.12em] text-indigo-700">
+                                Recommended Penalty
+                            </p>
+
+                            <p class="text-sm font-bold text-gray-900 mt-1">
+                                {{ $recommendedPenalty->penalty_description }}
+                            </p>
+                        </div>
+
+                        <form action="{{ route('violations.resolve', $violation) }}"
+                            method="POST"
+                            class="js-confirm-form"
+                            data-title="Resolve this violation?"
+                            data-text="The recommended penalty will be applied to {{ $violation->student->name }}."
+                            data-confirm="Yes, resolve"
+                            data-color="#059669">
+
+                            @csrf
+                            @method('PUT')
+
+                            <div class="mb-5">
+                                <label for="resolution_notes"
+                                    class="block text-[11px] font-black uppercase tracking-[0.12em] text-gray-500 mb-2">
+                                    Resolution Notes
+                                </label>
+
+                                <textarea id="resolution_notes"
+                                    name="resolution_notes"
+                                    rows="4"
+                                    required
+                                    maxlength="1000"
+                                    class="w-full rounded-xl border-gray-200 text-base sm:text-sm font-medium text-gray-800 shadow-xs focus:border-emerald-500 focus:ring-emerald-500"
+                                    placeholder="Enter notes regarding the action taken...">{{ old('resolution_notes') }}</textarea>
+                            </div>
+
+                            <button type="submit"
+                                class="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-xs transition">
+                                Apply Penalty &amp; Resolve
+                            </button>
+                        </form>
+
+                    @else
+
+                        <div class="p-4 bg-red-50 border border-red-200 rounded-xl">
+                            <p class="text-xs sm:text-sm font-bold text-red-700">
+                                This violation cannot be resolved because no penalty has been configured for the current offense level.
+                            </p>
+                        </div>
+
+                    @endif
+                </div>
+
+                {{-- DISMISS FORM --}}
+                <div x-show="action === 'dismiss'" x-transition x-cloak
+                    class="mt-5 pt-5 border-t border-gray-100">
+
+                    <form action="{{ route('violations.dismiss', $violation) }}"
+                        method="POST"
+                        class="js-confirm-form"
+                        data-title="Dismiss this violation?"
+                        data-text="The violation will be dismissed and no penalty will apply."
+                        data-confirm="Yes, dismiss"
+                        data-color="#dc2626">
+
+                        @csrf
+                        @method('PUT')
+
+                        <div class="mb-5">
+                            <label for="dismissal_reason"
+                                class="block text-[11px] font-black uppercase tracking-[0.12em] text-gray-500 mb-2">
+                                Dismissal Reason
+                            </label>
+
+                            <textarea id="dismissal_reason"
+                                name="dismissal_reason"
+                                rows="4"
+                                required
+                                maxlength="1000"
+                                class="w-full rounded-xl border-gray-200 text-base sm:text-sm font-medium text-gray-800 shadow-xs focus:border-red-500 focus:ring-red-500"
+                                placeholder="Explain why this violation is being dismissed...">{{ old('dismissal_reason') }}</textarea>
+                        </div>
+
+                        <button type="submit"
+                            class="w-full sm:w-auto px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-xs transition">
+                            Dismiss Violation
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+        @endif
+
+    </div>
+</div>
             @else
                 {{-- PROCESSING INFORMATION (COMPLETED) --}}
                 <div class="bg-white rounded-2xl shadow-xs border border-gray-200/80 overflow-hidden min-w-0">
@@ -691,24 +879,24 @@
                         @endif
 
                         {{-- @if($latestAppeal)
-                            <div class="pt-4 border-t border-gray-100 min-w-0">
-                                <p class="text-[11px] font-black uppercase tracking-[0.12em] text-gray-400 mb-2">
-                                    Student Appeal
+                        <div class="pt-4 border-t border-gray-100 min-w-0">
+                            <p class="text-[11px] font-black uppercase tracking-[0.12em] text-gray-400 mb-2">
+                                Student Appeal
+                            </p>
+                            <div class="bg-gray-50 border border-gray-200/80 rounded-xl p-4 space-y-2">
+                                <p class="text-sm text-gray-700 whitespace-pre-line break-words">
+                                    {{ $latestAppeal->reason }}
                                 </p>
-                                <div class="bg-gray-50 border border-gray-200/80 rounded-xl p-4 space-y-2">
-                                    <p class="text-sm text-gray-700 whitespace-pre-line break-words">
-                                        {{ $latestAppeal->reason }}
-                                    </p>
-                                    <p class="text-xs text-gray-500 break-words">
-                                        Status: <span
-                                            class="font-bold text-gray-800">{{ ucwords(str_replace('_', ' ', $latestAppeal->status)) }}</span>
-                                        @if($latestAppeal->sao_response)
-                                            <br>Response: <span
-                                                class="font-medium text-gray-700">{{ $latestAppeal->sao_response }}</span>
-                                        @endif
-                                    </p>
-                                </div>
+                                <p class="text-xs text-gray-500 break-words">
+                                    Status: <span class="font-bold text-gray-800">{{ ucwords(str_replace('_', ' ',
+                                        $latestAppeal->status)) }}</span>
+                                    @if($latestAppeal->sao_response)
+                                    <br>Response: <span class="font-medium text-gray-700">{{ $latestAppeal->sao_response
+                                        }}</span>
+                                    @endif
+                                </p>
                             </div>
+                        </div>
                         @endif --}}
                     </div>
                 </div>

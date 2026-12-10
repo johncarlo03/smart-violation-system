@@ -168,10 +168,11 @@ Route::middleware(['auth', 'verified', 'role:3,6,7', EnsureAdminTwoFactorIsVerif
     Route::put('/violations/{violation:uuid}/dismiss', [ViolationController::class, 'dismiss'])
         ->name('violations.dismiss');
 
-    Route::put(
-        '/violations/{violation:uuid}/forward',
-        [ViolationController::class, 'forward']
-    )->name('violations.forward');
+    Route::post('/violations/{violation}/appeal/approve', [ViolationController::class, 'approveAppeal'])->name('violations.appeal.approve');
+
+    Route::post('/violations/{violation}/appeal/reject', [ViolationController::class, 'rejectAppeal'])->name('violations.appeal.reject');
+
+    Route::put('/violations/{violation:uuid}/forward', [ViolationController::class, 'forward'] )->name('violations.forward');
 
 });
 

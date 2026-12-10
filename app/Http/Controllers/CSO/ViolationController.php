@@ -338,6 +338,13 @@ class ViolationController extends Controller
 
     public function resolve(Request $request, Violation $violation)
     {
+
+        if ($violation->appeals()->where('status', 'pending')->exists()) {
+            return back()->withErrors([
+                'appeal' => 'Please review the pending student appeal before processing this violation.',
+            ]);
+        }
+
         if ($redirect = $this->authorizeViolationManagement($violation)) {
             return $redirect;
         }
@@ -395,15 +402,6 @@ class ViolationController extends Controller
             'resolved_at' => now(),
         ]);
 
-        $violation->appeals()
-            ->where('status', 'pending')
-            ->update([
-                'status' => 'denied',
-                'sao_response' => $validated['resolution_notes'],
-                'reviewed_by' => auth()->id(),
-                'reviewed_at' => now(),
-            ]);
-
         $this->safeBroadcastViolation($violation, $office, 'updated');
 
         return back()->with(
@@ -415,6 +413,13 @@ class ViolationController extends Controller
 
     public function dismiss(Request $request, Violation $violation)
     {
+
+        if ($violation->appeals()->where('status', 'pending')->exists()) {
+            return back()->withErrors([
+                'appeal' => 'Please review the pending student appeal before processing this violation.',
+            ]);
+        }
+        
         if ($redirect = $this->authorizeViolationManagement($violation)) {
             return $redirect;
         }
@@ -444,20 +449,82 @@ class ViolationController extends Controller
             'resolved_at' => now(),
         ]);
 
-        $violation->appeals()
-            ->where('status', 'pending')
-            ->update([
-                'status' => 'approved',
-                'sao_response' => $validated['dismissal_reason'],
-                'reviewed_by' => auth()->id(),
-                'reviewed_at' => now(),
-            ]);
-
         $this->safeBroadcastViolation($violation, $office, 'updated');
 
         return back()->with('success', 'Violation has been dismissed.');
     }
 
+    public function approveAppeal(Request $request, Violation $violation)
+    {
+        // Only SAO can review appeals.
+        abort_unless((int) auth()->user()->role === 3, 403);
+
+        if ($redirect = $this->authorizeViolationManagement($violation)) {
+            return $redirect;
+        }
+
+        $validated = $request->validate([
+            'sao_response' => 'required|string|max:1000',
+        ]);
+
+        $appeal = $violation->appeals()
+            ->where('status', 'pending')
+            ->latest()
+            ->first();
+
+        if (!$appeal) {
+            return back()->withErrors([
+                'appeal' => 'There is no pending appeal to approve.',
+            ]);
+        }
+
+        $appeal->update([
+            'status' => 'approved',
+            'sao_response' => $validated['sao_response'],
+            'reviewed_by' => auth()->id(),
+            'reviewed_at' => now(),
+        ]);
+
+        $this->safeBroadcastViolation($violation, 'sao', 'appeal_approved');
+
+        return back()->with('success', 'Student appeal has been accepted.');
+    }
+
+    public function rejectAppeal(Request $request, Violation $violation)
+    {
+        // Only SAO can review appeals.
+        abort_unless((int) auth()->user()->role === 3, 403);
+
+        if ($redirect = $this->authorizeViolationManagement($violation)) {
+            return $redirect;
+        }
+
+        $validated = $request->validate([
+            'sao_response' => 'required|string|max:1000',
+        ]);
+
+        $appeal = $violation->appeals()
+            ->where('status', 'pending')
+            ->latest()
+            ->first();
+
+        if (!$appeal) {
+            return back()->withErrors([
+                'appeal' => 'There is no pending appeal to reject.',
+            ]);
+        }
+
+        $appeal->update([
+            'status' => 'denied',
+            'sao_response' => $validated['sao_response'],
+            'reviewed_by' => auth()->id(),
+            'reviewed_at' => now(),
+        ]);
+
+        $this->safeBroadcastViolation($violation, 'sao', 'appeal_rejected');
+
+        return back()->with('success', 'Student appeal has been rejected.');
+    }
 
     private function officeForStatus(string $status): string
     {

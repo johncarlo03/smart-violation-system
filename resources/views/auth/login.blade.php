@@ -54,7 +54,10 @@
 <body
     class="font-sans antialiased text-gray-800 bg-gray-900 min-h-screen flex items-center justify-center bg-cover bg-center bg-no-repeat relative px-4 py-8 sm:py-12"
     style="background-image: url('{{ asset('images/campus.jpg') }}');"
-    x-data="{ showPassword: false, submitting: false }">
+    x-data="{ showPassword: false, submitting: false, turnstileToken: '' }" x-init="
+        window.onTurnstileSuccess = (token) => { turnstileToken = token; };
+        window.onTurnstileExpired = () => { turnstileToken = ''; };
+    ">
 
     <!-- Dark Overlay -->
     <div class="absolute inset-0 bg-gray-900/85"></div>
@@ -205,9 +208,10 @@
                         </div>
                     </div>
                     <!-- Cloudflare Turnstile CAPTCHA -->
-                    <div class="flex justify-center py-2">
+                    <div class="flex flex-col items-center py-2">
                         <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}"
-                            data-theme="light">
+                            data-theme="light" data-callback="onTurnstileSuccess"
+                            data-expired-callback="onTurnstileExpired" data-error-callback="onTurnstileExpired">
                         </div>
                     </div>
                     <!-- Remember Me -->
@@ -221,7 +225,7 @@
                     </div>
 
                     <!-- Submit Button -->
-                    <button type="submit" :disabled="submitting"
+                    <button type="submit" :disabled="submitting || !turnstileToken"
                         class="w-full py-3.5 px-5 bg-red-700 hover:bg-red-800 text-white text-xs font-extrabold uppercase tracking-wider rounded-xl shadow-md hover:shadow-lg transition-all active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer">
                         <span x-show="!submitting">Sign In</span>
                         <span x-show="submitting" x-cloak>Signing In...</span>

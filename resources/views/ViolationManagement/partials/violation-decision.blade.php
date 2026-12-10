@@ -146,7 +146,7 @@
                                     </div>
 
                                     <p class="text-xs text-gray-500 mt-1">
-                                        Confirm the violation and apply the recommended penalty.
+                                        Confirm that the student has completed the imposed penalty and officially close the violation case.
                                     </p>
                                 </div>
                             </div>

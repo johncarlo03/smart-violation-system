@@ -127,11 +127,11 @@
 </x-app-layout>
 
 <script>
-    function openEvidenceModal(imagePath) {
+    function openEvidenceModal(imageUrl) {
         const modal = document.getElementById('evidenceModal');
         const img = document.getElementById('evidence_preview_img');
 
-        img.src = '/storage/' + imagePath;
+        img.src = imageUrl;
         modal.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
     }

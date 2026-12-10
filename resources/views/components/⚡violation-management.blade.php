@@ -19,6 +19,7 @@ new class extends Component {
 
     #[Locked]
     public ?int $courseId = null;
+    
 
     public function mount(): void
     {
@@ -588,8 +589,8 @@ new class extends Component {
 
                     {{-- Bottom Row: Action Buttons --}}
                     <div class="flex items-center gap-2 pt-0.5">
-                        @if($v->evidence_image)
-                            <button type="button" onclick="openEvidenceModal('{{ $v->evidence_image }}')"
+                        @if($v->evidence_image_url)
+                            <button type="button" onclick="openEvidenceModal('{{ $v->evidence_image_url }}')"
                                 class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold uppercase tracking-wider hover:bg-amber-100 transition cursor-pointer">
                                 View Photo
                             </button>
@@ -673,8 +674,8 @@ new class extends Component {
                             </td>
                             <td class="px-6 py-4 text-right">
                                 <div class="flex justify-end gap-2">
-                                    @if($v->evidence_image)
-                                        <button type="button" onclick="openEvidenceModal('{{ $v->evidence_image }}')"
+                                    @if($v->evidence_image_url)
+                                        <button type="button" onclick="openEvidenceModal('{{ $v->evidence_image_url }}')"
                                             class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold uppercase tracking-wider hover:bg-amber-100 transition cursor-pointer">
                                             View Photo
                                         </button>

@@ -12,6 +12,10 @@ Broadcast::channel('office.sao', function ($user) {
 Broadcast::channel(
     'office.chairman.department.{departmentId}.course.{courseId}',
     function ($user, $departmentId, $courseId) {
+        if (! $user->department_id || ! $user->course_id) {
+            return false;
+        }
+
         return (int) $user->role === 6
             && (int) $user->department_id === (int) $departmentId
             && (int) $user->course_id === (int) $courseId;

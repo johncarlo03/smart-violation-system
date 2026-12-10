@@ -38,6 +38,7 @@ class ViolationAssigned extends Notification
             'message' => match ($this->action) {
                 'reported' => 'A new violation has been reported.',
                 'forwarded' => 'A violation has been forwarded to your office.',
+                'appealed' => 'A student has submitted an appeal for a violation assigned to your office.',
                 default => 'A violation has been updated.',
             },
         ];

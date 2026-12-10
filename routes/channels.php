@@ -3,12 +3,12 @@
 
 use Illuminate\Support\Facades\Broadcast;
 
-// SAO channel
+// SAO - Role 3
 Broadcast::channel('office.sao', function ($user) {
     return (int) $user->role === 3;
 });
 
-// Chairman channel (department + course scoped)
+// Chairman - Role 6 (Department + Course)
 Broadcast::channel(
     'office.chairman.department.{departmentId}.course.{courseId}',
     function ($user, $departmentId, $courseId) {
@@ -18,7 +18,7 @@ Broadcast::channel(
     }
 );
 
-// Dean channel (department scoped)
+// Dean - Role 7 (Department)
 Broadcast::channel(
     'office.dean.department.{departmentId}',
     function ($user, $departmentId) {
@@ -27,7 +27,7 @@ Broadcast::channel(
     }
 );
 
-// Individual user notification channel
+// Individual user notifications
 Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
     return (int) $user->id === (int) $id;
 });
